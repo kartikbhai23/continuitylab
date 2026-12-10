@@ -1,6 +1,6 @@
 # DEVELOPMENT_STATUS.md — Live project status
 
-**Last updated:** 2026-12-10 (Milestone 1 in progress)
+**Last updated:** 2026-12-10T13:20+05:30 (Milestone 2 in progress)
 **Updated by:** orchestrator at every verified increment.
 
 Legend: ✅ verified complete · 🚧 in progress · ⏳ pending · ❓ uncertain/needs evidence
@@ -13,20 +13,24 @@ Legend: ✅ verified complete · 🚧 in progress · ⏳ pending · ❓ uncertai
 | Git repository initialised (branch `main`) | ✅ | `git log` |
 | Project skeleton + pyproject + venv + dependency install | ✅ | `uv pip install -e .[dev]` succeeded; imports verified |
 | Charter, architecture, ADRs 0001–0006, security model, roadmap, contributing, changelog | ✅ | files in repo root and docs/adr |
-| Prior-art investigation (docs/PRIOR_ART.md) | 🚧 | delegated to research subagent |
+| Prior-art investigation (docs/PRIOR_ART.md) | ✅ | 322 lines; all four named projects verified against primary sources; handoff in docs/handoffs/research-prior-art.md; commit pending |
+| Persistent-memory / checkpointing policy (AGENTS.md + docs/handoffs/) | ✅ | AGENTS.md rule 2 + handoff template + lead.md |
 | End-to-end vertical slice | ⏳ | requires Milestones 2–4 components |
 
 ## Milestone 2 — Core compatibility engine
 
-| Item | Status |
-|---|---|
-| Canonical observation model + canonicalisation | ⏳ |
-| Comparison + first-divergence detection | ⏳ |
-| Contract schema + rule evaluator + waivers | ⏳ |
-| Save Museum (immutable fixtures + SQLite metadata + safe import) | ⏳ |
-| Run orchestration + reproducibility metadata | ⏳ |
-| Report generation | ⏳ |
-| Unit + integration tests (mock adapter) | ⏳ |
+| Item | Status | Evidence |
+|---|---|---|
+| Canonical observation model + canonicalisation | ✅ | core/canonical.py; 9 unit tests |
+| Path resolution (wildcards, set paths) | ✅ | core/paths.py; 8 unit tests |
+| Comparison + first-divergence detection | ✅ | core/comparison.py; 8 unit tests |
+| Contract schema + closed rule evaluator + waivers | ✅ | contracts/{schema,evaluation,predicates}.py; 17 unit tests |
+| Save Museum (immutable fixtures + SQLite metadata + safe import) | 🚧 | museum/{database,fixtures,imports}.py written; integration tests written, run pending |
+| Adapter protocol (envelope, validators) + process supervision + mock adapter | 🚧 | adapters/{protocol,process,base}.py written; tests pending |
+| Project config + services layer | 🚧 | config.py + services.py written |
+| Run orchestration + reproducibility metadata | 🚧 | core/session.py written; integration tests pending |
+| Report generation | ⏳ | |
+| Unit + integration tests (mock adapter) | 🚧 | 53 unit tests passing; integration tests written, run pending |
 
 ## Milestone 3 — Exploration and minimisation
 
@@ -42,7 +46,7 @@ Legend: ✅ verified complete · 🚧 in progress · ⏳ pending · ❓ uncertai
 | Item | Status |
 |---|---|
 | Adapter protocol spec (docs/ADAPTER_PROTOCOL.md) | ⏳ |
-| Engine-side process supervision | ⏳ |
+| Engine-side process supervision | 🚧 (adapters/process.py written) |
 | Godot reference adapter addon | ⏳ |
 | Echoes of Outpost 7 gameplay systems | ⏳ |
 | Three versions (1.0/1.1/1.2) as git tags + materialisation script | ⏳ |
@@ -79,5 +83,10 @@ Legend: ✅ verified complete · 🚧 in progress · ⏳ pending · ❓ uncertai
 - ❓ Python 3.14 compatibility of all dev dependencies (verified: fastapi 0.166,
   pydantic 2.14.4, pytest install cleanly; full suite pending).
 - ❓ Playwright browser download size vs available disk (15 GB free) — optional extra.
-- ❓ Whether named prior-art projects (SaveCompat, Desync Doctor, Quest'n'Click,
-  Godot Demo Recorder) exist publicly — under verification by the research agent.
+- ✅ Prior-art question resolved: all four named projects exist and were verified
+  (docs/PRIOR_ART.md). Nearest portfolio: KanadeK SaveCompat + Desync Doctor (both
+  MIT); patent CN122045036A covers cross-version dual-launch regression (pending,
+  presentation-layer comparison). ContinuityLab's positioning is documented in §6
+  of PRIOR_ART.md as a hedged absence-of-evidence claim.
+- ❓ Godot 4.7.2 headless adapter runtime behaviour (stdin/stdout stdio in exported
+  vs editor runs) — to verify in Milestone 4.

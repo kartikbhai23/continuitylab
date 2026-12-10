@@ -72,6 +72,26 @@ def test_first_divergence_execution_error():
     assert div.reason == "execution_error"
 
 
+def test_identical_failure_on_both_sides_is_not_divergence():
+    steps = [
+        {"index": 0, "action_id": "a", "baseline_state_hash": "", "candidate_state_hash": "",
+         "baseline_error": "needs a coil", "candidate_error": "needs a coil"},
+        {"index": 1, "action_id": "b", "baseline_state_hash": "h2", "candidate_state_hash": "h2"},
+    ]
+    div = find_first_divergence(steps)
+    assert div is None  # consistent failure, then consistent success
+
+
+def test_different_failure_messages_diverge():
+    steps = [
+        {"index": 0, "action_id": "a", "baseline_state_hash": "", "candidate_state_hash": "",
+         "baseline_error": "needs a coil", "candidate_error": "quest not active"},
+    ]
+    div = find_first_divergence(steps)
+    assert div is not None
+    assert div.reason == "execution_error"
+
+
 def test_no_divergence():
     steps = [
         {"index": 0, "action_id": "a", "baseline_state_hash": "h1", "candidate_state_hash": "h1"},

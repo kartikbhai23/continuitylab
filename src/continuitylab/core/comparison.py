@@ -134,9 +134,15 @@ def find_first_divergence(
                 reason="contract",
                 detail=contract_fired_at[idx],
             )
-        if step.get("baseline_error") or step.get("candidate_error"):
-            side = "baseline" if step.get("baseline_error") else "candidate"
-            err = step.get(f"{side}_error") or ""
+        b_err = step.get("baseline_error")
+        c_err = step.get("candidate_error")
+        if b_err or c_err:
+            if b_err and c_err and b_err == c_err:
+                # Identical failure on both sides: consistent behaviour,
+                # not a divergence. Continue to the next step.
+                continue
+            side = "baseline" if b_err else "candidate"
+            err = b_err or c_err or ""
             return DivergencePoint(
                 step_index=idx,
                 action_id=step.get("action_id", ""),
