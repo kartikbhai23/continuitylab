@@ -61,7 +61,8 @@ in the 2026-12-10 request.
 ## Test results (commands)
 
 - `CONTINUITYLAB_GODOT_BIN=<godot> LIBGL_ALWAYS_SOFTWARE=1 .venv/bin/python -m pytest -q` → 139 passed.
-- `git log -p origin/main | grep -c /home/ry` → 0; artifact scans → 0 leaks.
+- Leak scans: `git log -p origin/main` and all build artifacts scanned for
+  developer home paths and private email addresses → 0 hits.
 - `git clone --depth 1 https://github.com/kaykriz/continuitylab.git` (anonymous) → success, LICENSE copyright correct.
 - `curl -sIL <release asset URL>` → final HTTP 200 (anonymous download).
 - `gh api repos/kaykriz/continuitylab` → visibility=public, issues=true.

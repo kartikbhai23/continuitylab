@@ -56,6 +56,10 @@ packages = ["src/continuitylab"]
 # committed copy is fresh), and force-include places it inside the wheel.
 [tool.hatch.build.targets.wheel.force-include]
 "dashboard/dist" = "continuitylab/dashboard/dist"
+# Third-party notices must travel with redistributed wheels (certifi is
+# MPL-2.0; npm toolchain and runtime deps are catalogued in these files).
+"THIRD_PARTY_NOTICES.md" = "THIRD_PARTY_NOTICES.md"
+"ACKNOWLEDGMENTS.md" = "ACKNOWLEDGMENTS.md"
 
 # The sdist carries the built dashboard too: wheels built from the sdist
 # (e.g. `pip install` from a source checkout) need it for the wheel

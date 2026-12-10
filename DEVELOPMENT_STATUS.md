@@ -16,13 +16,13 @@ External review items and disposition:
 | 5 | CI badges + prominent release download link | ✅ README badges + download block |
 | 6 | CI installs/tests actual wheel + sdist in clean envs | ✅ ci.yml `artifacts` job |
 | 7 | Mandatory Godot + browser RC checks, pinned verified deps | ✅ release-candidate.yml (Godot 4.7.2 pinned+asserted; playwright 1.65.3; skip = fail) |
-| 8 | Both gate outcomes verified (regressed fails, corrected passes) | 🚧 `scripts/verify_gate_outcomes.sh` written; local run pending |
-| 9 | Fresh-clone install without local/untracked files | 🚧 clean-clone verification pending |
+| 8 | Both gate outcomes verified (regressed fails, corrected passes) | ✅ `scripts/verify_gate_outcomes.sh` local run: regressed=1, corrected=0; CI release-candidate runs it |
+| 9 | Fresh-clone install without local/untracked files | ✅ clean clone at tag: editable install + suite 138 passed/1 skipped; wheel+sdist clean-env smokes pass |
 | 10 | Godot integration tutorial | ✅ docs/TUTORIAL_GODOT_INTEGRATION.md |
 | 11 | PyPI-assuming docs corrected | ✅ RELEASE_PROCESS + README use release URLs; no-PyPI policy documented |
-| 12 | All README images/GIFs/doc links/download links verified | 🚧 link-check script pending |
+| 12 | All README images/GIFs/doc links/download links verified | ✅ link check: 26 OK, 0 broken; 4 v0.1.1 release URLs pending publication |
 | 13 | SHA256SUMS with release downloads | ✅ scripts/make_sha256sums.sh; release procedure updated |
-| 14 | Licenses, notices, dependency security, privacy recheck | 🚧 recheck pending |
+| 14 | Licenses, notices, dependency security, privacy recheck | ✅ no lock drift; notices now bundled in wheel; pip-audit clean; privacy rescan clean (one path string sanitized) |
 
 Constraints honoured: architecture, MIT license, attribution and security
 corrections preserved; no new features, redesign or demo-game polish; v0.1.0-alpha
