@@ -501,6 +501,32 @@ def gate(project: Path, as_json: bool) -> None:
 
 
 # ---------------------------------------------------------------------------
+# serve
+# ---------------------------------------------------------------------------
+
+
+@cli.command()
+@click.option("--project", type=click.Path(path_type=Path), default=Path("."),
+              help="Project directory containing continuitylab.json.")
+@click.option("--host", default="127.0.0.1", show_default=True,
+              help="Bind address. Keep 127.0.0.1 for local-first use (see SECURITY.md).")
+@click.option("--port", type=int, default=8765, show_default=True)
+def serve(project: Path, host: str, port: int) -> None:
+    """Serve the local API and dashboard."""
+    import uvicorn
+
+    from ..api import create_app
+
+    try:
+        app = create_app(project)
+    except ConfigError as exc:
+        _fail(str(exc))
+        raise
+    click.echo(f"ContinuityLab API on http://{host}:{port} (project: {project})")
+    uvicorn.run(app, host=host, port=port, log_level="info")
+
+
+# ---------------------------------------------------------------------------
 # report / bundle
 # ---------------------------------------------------------------------------
 

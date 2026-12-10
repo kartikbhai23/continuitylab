@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import threading
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator
@@ -83,15 +84,26 @@ CREATE INDEX IF NOT EXISTS idx_runs_scenario ON runs(scenario_id);
 
 
 class Database:
-    """Thin, explicit SQLite wrapper. One connection per project database."""
+    """Thin, explicit SQLite wrapper. One connection per project database.
+
+    Thread-safe: the API runs jobs in worker threads while serving requests
+    from the event loop, so all access is serialised through an RLock and the
+    connection allows cross-thread use (WAL mode handles reader/writer
+    concurrency at the file level).
+    """
 
     def __init__(self, path: Path) -> None:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self._conn = sqlite3.connect(str(self.path))
+        self._lock = threading.RLock()
+        self._conn = sqlite3.connect(str(self.path), check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
         self._conn.execute("PRAGMA journal_mode=WAL")
         self._migrate()
+
+    def _fetchone(self, sql: str, params: tuple = ()) -> sqlite3.Row | None:
+        with self._lock:
+            return self._conn.execute(sql, params).fetchone()
 
     def _migrate(self) -> None:
         tables = {
@@ -121,22 +133,25 @@ class Database:
 
     @contextmanager
     def transaction(self) -> Iterator[sqlite3.Connection]:
-        try:
-            yield self._conn
-            self._conn.commit()
-        except Exception:
-            self._conn.rollback()
-            raise
+        with self._lock:
+            try:
+                yield self._conn
+                self._conn.commit()
+            except Exception:
+                self._conn.rollback()
+                raise
 
     def execute(self, sql: str, params: tuple = ()) -> sqlite3.Cursor:
         with self.transaction() as conn:
             return conn.execute(sql, params)
 
     def query(self, sql: str, params: tuple = ()) -> list[sqlite3.Row]:
-        return list(self._conn.execute(sql, params).fetchall())
+        with self._lock:
+            return list(self._conn.execute(sql, params).fetchall())
 
     def close(self) -> None:
-        self._conn.close()
+        with self._lock:
+            self._conn.close()
 
     # -- versions -----------------------------------------------------------
 
@@ -162,9 +177,9 @@ class Database:
             )
 
     def get_version(self, version_id: str) -> dict[str, Any] | None:
-        row = self._conn.execute(
+        row = self._fetchone(
             "SELECT * FROM versions WHERE version_id=?", (version_id,)
-        ).fetchone()
+        )
         if row is None:
             return None
         return {
@@ -210,9 +225,7 @@ class Database:
             )
 
     def get_fixture(self, fixture_id: str) -> dict[str, Any] | None:
-        row = self._conn.execute(
-            "SELECT * FROM fixtures WHERE fixture_id=?", (fixture_id,)
-        ).fetchone()
+        row = self._fetchone("SELECT * FROM fixtures WHERE fixture_id=?", (fixture_id,))
         return _fixture_row(row) if row else None
 
     def list_fixtures(self) -> list[dict[str, Any]]:
@@ -262,7 +275,7 @@ class Database:
             )
 
     def get_run(self, run_id: str) -> dict[str, Any] | None:
-        row = self._conn.execute("SELECT * FROM runs WHERE run_id=?", (run_id,)).fetchone()
+        row = self._fetchone("SELECT * FROM runs WHERE run_id=?", (run_id,))
         if row is None:
             return None
         return {
