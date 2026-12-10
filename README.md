@@ -49,13 +49,16 @@ Everything runs locally. No telemetry. No external AI services. No accounts.
 ## Quick start
 
 ```bash
-# Requires Python 3.11+ and (for the demo game) Godot 4.x
+# Requires Python 3.11+
 python -m venv .venv && .venv/bin/pip install -e ".[dev]"
 
-# Initialise a project, register versions, run the bundled demo
-continuitylab init demo-project
-continuitylab demo run          # runs the Echoes of Outpost 7 vertical slice
-continuitylab serve             # dashboard + API on http://127.0.0.1:8765
+# One-command self-contained demo: scaffolds a project, registers a baseline and
+# a regressed candidate (mock adapter — no Godot needed), runs the scenario,
+# minimises the failure and exits 1 on the detected regression.
+continuitylab demo
+
+# Inspect it in the local dashboard + API
+continuitylab serve --project demo-project   # http://127.0.0.1:8765
 ```
 
 See [docs/](docs/) for the adapter protocol, contract format, testing strategy and
@@ -70,6 +73,15 @@ with inventory, crafting, energy management, NPC dialogue, quest progression,
 locked sectors and versioned saves. Three game versions ship with it — a stable
 1.0 baseline, a 1.1 candidate containing deliberately documented regressions, and
 a 1.2 corrected build — so every detection claim is reproducible.
+
+The game and its `cl_protocol:1` reference adapter live in [game/](game/) with
+version snapshots in `game/history/`. Materialise the builds and run the real-game
+end-to-end suite (requires a Godot 4.x binary):
+
+```bash
+./scripts/materialise_versions.sh --force
+.venv/bin/python -m pytest tests/e2e/test_godot_adapter.py -q
+```
 
 ## Status
 

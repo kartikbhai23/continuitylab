@@ -11,6 +11,7 @@ Stable exit codes (see ``continuitylab.core.errors.EXIT_CODES``):
 from __future__ import annotations
 
 import json
+import shutil
 import sys
 from pathlib import Path
 from typing import Any
@@ -445,6 +446,110 @@ def _print_run_summary(record, paths, bundle_path) -> None:
     click.echo(f"         {paths['json']}")
     if bundle_path:
         click.echo(f"bundle:  {bundle_path}")
+
+
+# ---------------------------------------------------------------------------
+# demo
+# ---------------------------------------------------------------------------
+
+
+@cli.command()
+@click.option("--dir", "target", type=click.Path(path_type=Path), default=Path("demo-project"),
+              help="Directory to scaffold the demo project in.")
+@click.option("--force", is_flag=True, help="Re-scaffold if the directory is not empty.")
+@click.option("--keep-workdir", is_flag=True, help="Keep per-run session workdirs.")
+def demo(target: Path, force: bool, keep_workdir: bool) -> None:
+    """Scaffold and run a self-contained compatibility demo (mock adapter).
+
+    Registers a baseline and a candidate version (the candidate carries a
+    deliberate regression), imports a save fixture, declares an abilities
+    contract, runs the scenario, minimises the failure and exits with the
+    verdict's stable exit code (regression -> 1). No Godot or network needed.
+    """
+    if target.exists() and any(target.iterdir()):
+        if not force:
+            _fail(f"{target} is not empty; pass --force to re-scaffold", 2)
+            raise
+        shutil.rmtree(target)
+    target.mkdir(parents=True, exist_ok=True)
+
+    project = Project.init(target, project_id="continuitylab-demo",
+                           name="ContinuityLab Demo")
+    project.ensure_dirs()
+    services = ProjectServices(project)
+
+    services.add_version(VersionRef(
+        version_id="demo-1.0", game_id="demo-game", label="v1.0 baseline",
+        adapter="mock", launch=LaunchSpec(command=["true"]),
+        metadata={"mock_regressions": "false"}))
+    services.add_version(VersionRef(
+        version_id="demo-1.1", game_id="demo-game", label="v1.1 candidate (regression)",
+        adapter="mock", launch=LaunchSpec(command=["true"]),
+        metadata={"mock_regressions": "true"}))
+
+    save = target / "demo-save.bin"
+    save.write_bytes(b"CONTINUITYLAB-DEMO-SAVE-v1")
+    services.fixtures.import_fixture(
+        save, fixture_id="demo-save-001", game_version_id="demo-1.0",
+        schema_version="1", description="demo save", tags=["demo"])
+
+    contract = {
+        "schema": "cl-contract/1",
+        "contract_id": "abilities",
+        "title": "Abilities are never lost",
+        "rules": [{
+            "kind": "set_compare", "rule_id": "abilities-superset", "set_op": "superset",
+            "baseline_path": "abilities.unlocked", "candidate_path": "abilities.unlocked",
+        }],
+        "waivers": [],
+    }
+    (project.contracts_dir / "abilities.json").write_text(json.dumps(contract, indent=2))
+
+    scenario = {
+        "schema": "cl-scenario/1",
+        "scenario_id": "demo-quest",
+        "title": "Demo quest continuation",
+        "fixture_id": "demo-save-001",
+        "baseline_version_id": "demo-1.0",
+        "candidate_version_id": "demo-1.1",
+        "actions": [
+            {"action_id": "collect_scrap"}, {"action_id": "collect_scrap"},
+            {"action_id": "craft_coil", "params": {"amount": 1}},
+            {"action_id": "restore_power"},
+        ],
+        "contracts": ["abilities.json"],
+        "check_save_reload": True,
+    }
+    (project.scenarios_dir / "demo-quest.json").write_text(json.dumps(scenario, indent=2))
+
+    click.secho("ContinuityLab demo: baseline demo-1.0 vs candidate demo-1.1", bold=True)
+    scenario_model = Scenario.model_validate(scenario)
+    contracts = [load_contract_file(contract)]
+    run_id = services.new_run_id()
+    try:
+        record = services.orchestrator.run_scenario(
+            scenario_model, contracts, run_id=run_id, keep_workdir=keep_workdir)
+    except (SessionError, AdapterError, ContinuityLabError) as exc:
+        _fail(str(exc), 3)
+        raise
+
+    if record.verdict == "regression" and scenario_model.actions:
+        from ..minimisation import DdminMinimiser
+
+        minimiser = DdminMinimiser(services.orchestrator, contracts,
+                                   run_id_prefix=f"{run_id}-min")
+        mresult = minimiser.minimise(scenario_model, scenario_model.actions)
+        record.reproducibility["minimisation"] = mresult.to_dict()
+        services.orchestrator._persist(record)
+
+    paths = write_reports(record, services.project.data_dir / "exports" / run_id,
+                          project_name=project.config.name)
+    _print_run_summary(record, paths, None)
+    click.secho(
+        f"\nNext: inspect in the dashboard with `continuitylab serve --project {target}`",
+        fg="green")
+    services.close()
+    sys.exit(VERDICT_EXIT.get(record.verdict, 3))
 
 
 # ---------------------------------------------------------------------------

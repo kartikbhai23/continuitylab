@@ -72,30 +72,32 @@ Legend: ✅ verified complete · 🚧 in progress · ⏳ pending · ❓ uncertai
 
 ## Milestone 6 — Hardening and verification
 
-| Item | Status |
-|---|---|
-| Malformed-input / cancellation / crash-recovery tests | ⏳ |
-| Defect-injection verification | ⏳ |
-| Playwright browser acceptance | ⏳ |
-| Security review | ⏳ |
+| Item | Status | Evidence |
+|---|---|---|
+| Malformed-input / crash-recovery tests | ✅ | tests/integration/test_process_adapter.py (malformed JSON, oversized >16 MiB, crash, hang/timeout, error envelope → typed errors, no hangs); plus existing traversal/zip-slip/oversized-member, fixture tamper/re-import, invalid-contract, execution-error→inconclusive, exploration-timeout tests |
+| Cancellation | ⚠️ documented limitation | jobs run in a bounded ThreadPoolExecutor(max_workers=2) and are short-lived; explicit mid-job cancellation is not implemented (noted in SECURITY.md/limitations) |
+| Defect-injection verification | ✅ | `continuitylab demo` + minimisation/pipeline tests + Godot e2e all detect injected regressions (v1.1 / mock_regressions) and pass on corrected builds |
+| Playwright browser acceptance | ✅ | tests/e2e/test_dashboard.py renders every view against a live server with real data; asserts 0 console/page errors (skipif no browser); screenshots inspected visually |
+| Security review | ✅ | SECURITY.md trust boundaries; safe import (validate_relative_path/resolve_inside/safe_extract_zip), write-once hashed fixtures, closed contract evaluator (no code execution), 127.0.0.1-only bind |
 
 ## Milestone 7 — Release preparation
 
-| Item | Status |
-|---|---|
-| Release candidate + install instructions + screenshots | ⏳ |
-| CI workflows + release gate | ⏳ |
-| Final acceptance vs charter criteria | ⏳ |
+| Item | Status | Evidence |
+|---|---|---|
+| Release candidate + install instructions | ✅ | README quickstart (`pip install -e .`, `continuitylab demo`, `serve`); docs/RELEASE_PROCESS.md; `uv build` produces clean sdist+wheel (no cache/venv/node_modules leakage) |
+| CI workflows + release gate | ✅ | .github/workflows/ci.yml (pytest matrix 3.11–3.13, dashboard build, package build); .github/workflows/release-gate.yml (gate blocks a regressed candidate + detection self-test) |
+| Final acceptance vs charter criteria | ✅ local | full suite green (see Test results); public GitHub release deliberately **pending owner approval** (AGENTS.md rule 9) |
 
 ## Known uncertainties
 
-- ❓ Python 3.14 compatibility of all dev dependencies (verified: fastapi 0.166,
-  pydantic 2.14.4, pytest install cleanly; full suite pending).
-- ❓ Playwright browser download size vs available disk (15 GB free) — optional extra.
+- ✅ Python 3.14 compatibility resolved: full suite (136 tests) passes on 3.14.4.
+- ✅ Playwright resolved: installed in-venv; Chromium cached; dashboard e2e runs and
+  passes (skips cleanly where no browser is present).
+- ✅ Godot 4.7.2 headless adapter runtime verified (Milestone 4): stdin/stdout stdio
+  works in exported runs; 12 e2e tests pass against real builds.
 - ✅ Prior-art question resolved: all four named projects exist and were verified
   (docs/PRIOR_ART.md). Nearest portfolio: KanadeK SaveCompat + Desync Doctor (both
   MIT); patent CN122045036A covers cross-version dual-launch regression (pending,
   presentation-layer comparison). ContinuityLab's positioning is documented in §6
   of PRIOR_ART.md as a hedged absence-of-evidence claim.
-- ❓ Godot 4.7.2 headless adapter runtime behaviour (stdin/stdout stdio in exported
-  vs editor runs) — to verify in Milestone 4.
+- ⚠️ Explicit mid-job cancellation is not implemented (bounded executor; documented).

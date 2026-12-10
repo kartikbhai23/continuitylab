@@ -31,4 +31,4 @@ data/
 .DS_Store
 *.swp
 
-# uv lock is committed for reproducibility; keep it tracked.
+# uv lock is committed for reproducibility; keep it tracked.demo-project/

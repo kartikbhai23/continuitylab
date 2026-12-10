@@ -1,15 +1,14 @@
 # Handoff record: lead (principal architect / orchestrator)
 
 **Owner:** lead
-**Updated:** 2026-12-10T14:10+05:30
-**Status:** in progress
+**Updated:** 2026-12-10T15:10+05:30
+**Status:** milestones 1–7 complete and verified; public release pending owner approval
 
 ## Current objective
 
-Milestones 2–3 engine complete (core, museum, adapters, contracts, reports, CLI,
-API, bounded exploration). Next: ddmin-style minimisation, then integrate the
-Godot demo game + reference adapter (subagent `godot-game` running), then the
-React dashboard, hardening, and release prep.
+All build milestones (engine, Godot demo, API, dashboard, hardening, release prep) are
+complete and verified locally (136 tests). Remaining: public GitHub release — which
+requires explicit owner approval (AGENTS.md rule 9) — and any owner-requested polish.
 
 ## Completed work
 
@@ -64,6 +63,17 @@ React dashboard, hardening, and release prep.
   views with live data, 0 console/page errors; screenshots inspected visually. API response
   shapes checked against TS interfaces (run detail is a wrapper: summary + `record` +
   `reproducibility_hash`; /api/scenarios returns summaries; job events lack timestamps).
+- [x] **Hardening (Milestone 6).** tests/integration/test_process_adapter.py: malformed
+  JSON, oversized >16 MiB, crash, hang/timeout, error envelope → typed errors (no hangs).
+  Defect injection verified via `demo` + minimisation/pipeline + Godot e2e. Security
+  review: SECURITY.md boundaries, safe imports, write-once fixtures, closed evaluator.
+  Cancellation documented as a limitation (bounded executor).
+- [x] **Release prep (Milestone 7).** `continuitylab demo` self-contained onboarding
+  command (+CLI test); README quickstart corrected to real commands; CI
+  (.github/workflows/ci.yml: pytest matrix, dashboard build, package build) and release
+  gate (.github/workflows/release-gate.yml: gate blocks a regressed candidate + detection
+  self-test); docs/RELEASE_PROCESS.md; CHANGELOG updated; `uv build` produces clean
+  sdist+wheel. 136 tests passing.
 
 ## Modified files
 
@@ -94,30 +104,29 @@ plus the pending exploration commit. Key new files this increment:
 
 ```
 .venv/bin/python -m pytest tests/ -q
-129 passed in 9.98s
+136 passed in 10.62s
 ```
-(11 API, 13 CLI, 9 exploration, 4 minimisation, 9 pipeline, 15 museum, 55 unit,
-12 Godot e2e, 1 dashboard e2e.)
+(11 API, 14 CLI, 9 exploration, 4 minimisation, 9 pipeline, 15 museum, 6 process-adapter,
+55 unit, 12 Godot e2e, 1 dashboard e2e.)
 
 ## Unresolved issues
 
-- Godot subagent (`godot-game`) still running on task-1 (game/, adapter, versions,
-  fixtures, e2e). Must not be blocked on; integrate when it reports via handoff.
-- Python 3.14 + dev deps verified for the installed set; re-verify on changes.
-- Disk: 15 GB free — avoid large downloads (Playwright browsers optional).
+- Explicit mid-job cancellation is not implemented (bounded ThreadPoolExecutor; documented
+  in SECURITY.md/limitations). Add if long-running jobs become a pain point.
 - Explorer replay is O(nodes × depth); acceptable at demo scale, optimise with
   checkpoint/restore if real-game exploration gets slow.
+- Public GitHub release / package upload requires explicit owner approval (AGENTS.md 9).
 
 ## Exact next steps
 
-1. Hardening: malformed-input/cancellation/crash-recovery tests, defect injection,
-   security review (trust boundaries, import safety).
-2. Release prep: CI workflows + release gate, install instructions, packaging, final
-   acceptance; public GitHub release only with owner approval.
+1. Await owner approval for the public GitHub release / package publication; on approval,
+   cut the release per docs/RELEASE_PROCESS.md (bump version, tag, build, upload).
+2. Optional polish only on owner request (e.g. job cancellation, checkpoint/restore
+   exploration optimisation, additional contract rule kinds).
 
 ## Verified vs unfinished
 
-**Verified (109 tests passing):**
+**Verified (136 tests passing):**
 - Core engine: canonicalisation, paths, comparison, first divergence, contracts
   (4 rule kinds, waivers), museum (immutable fixtures, tamper detection, safe imports),
   adapter protocol + ProcessAdapter + MockAdapter, run orchestration (all verdicts).
@@ -134,6 +143,7 @@ plus the pending exploration commit. Key new files this increment:
   v1.0→v1.2 = pass) under an abilities-never-lost contract.
 - **Dashboard (verified by lead):** renders all views with live backend data, 0
   console/page errors (tests/e2e/test_dashboard.py + visual screenshot inspection).
+- **Hardening + release prep (verified by lead):** process-adapter robustness tests,
+  `demo` command, CI + release-gate workflows, RELEASE_PROCESS.md, clean `uv build`.
 
-**Unfinished:** hardening/defect-injection tests, release prep (CI, packaging, install
-docs). Godot task-1 complete; dashboard complete.
+**Unfinished:** public release (owner approval). All build milestones complete.

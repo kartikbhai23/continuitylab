@@ -242,3 +242,15 @@ def test_cli_run_minimise_skipped_on_pass(runner, project_dir):
     assert result.exit_code == 0, result.output
     # No regression → no minimisation section.
     assert "minimised reproduction" not in result.output
+
+def test_cli_demo(runner, tmp_path):
+    # Self-contained demo: scaffolds a project, detects the injected regression,
+    # minimises it and exits 1.
+    target = tmp_path / "demo"
+    result = runner.invoke(cli, ["demo", "--dir", str(target)])
+    assert result.exit_code == 1, result.output
+    assert "REGRESSION" in result.output
+    assert "minimised reproduction" in result.output
+    assert (target / "continuitylab.json").is_file()
+    assert (target / "contracts" / "abilities.json").is_file()
+    assert (target / "scenarios" / "demo-quest.json").is_file()
