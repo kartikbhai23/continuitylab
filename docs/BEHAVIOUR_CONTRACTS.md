@@ -215,7 +215,232 @@ Rules are evaluated with:
 7. **Keep observations small.** Contracts reason over observation documents;
    volatile or huge observations cause noise and hit the 16 MiB protocol cap.
 
-## 7. Worked example (Echoes of Outpost 7)
+## 7. Worked examples for all four rule kinds
+
+Each example below is a minimal, valid `cl-contract/1` contract paired with
+baseline and candidate observation documents and the expected evaluation
+verdict.
+
+### 7.1 `pattern_preservation`
+
+**Contract:**
+
+```json
+{
+  "schema": "cl-contract/1",
+  "contract_id": "example-pattern-preservation",
+  "title": "Completed quests stay completed",
+  "rules": [
+    {
+      "kind": "pattern_preservation",
+      "rule_id": "completed-stays-completed",
+      "when": {"quests": {"$qid": {"status": "completed"}}},
+      "then": {"quests": {"$qid": {"status": "completed"}}}
+    }
+  ],
+  "waivers": []
+}
+```
+
+**Baseline observation:**
+
+```json
+{
+  "quests": {
+    "q_reactor": {"status": "completed"},
+    "q_beacon": {"status": "active"}
+  }
+}
+```
+
+**Candidate observation (passing):**
+
+```json
+{
+  "quests": {
+    "q_reactor": {"status": "completed"},
+    "q_beacon": {"status": "completed"}
+  }
+}
+```
+
+- **Expected verdict:** rule `completed-stays-completed` → `pass`; contract overall → `pass`.
+
+**Candidate observation (violated):**
+
+```json
+{
+  "quests": {
+    "q_reactor": {"status": "active"},
+    "q_beacon": {"status": "active"}
+  }
+}
+```
+
+- **Expected verdict:** rule `completed-stays-completed` → `violated` (binding `{"qid": "q_reactor"}` fails `then`); contract overall → `violations`.
+
+### 7.2 `value_compare`
+
+**Contract (cross form + literal form):**
+
+```json
+{
+  "schema": "cl-contract/1",
+  "contract_id": "example-value-compare",
+  "title": "Energy cap is unchanged and current energy is non-negative",
+  "rules": [
+    {
+      "kind": "value_compare",
+      "rule_id": "energy-cap-stable",
+      "op": "eq",
+      "baseline_path": "energy.max",
+      "candidate_path": "energy.max"
+    },
+    {
+      "kind": "value_compare",
+      "rule_id": "no-negative-energy",
+      "op": "gte",
+      "side": "candidate",
+      "path": "energy.current",
+      "value": 0
+    }
+  ],
+  "waivers": []
+}
+```
+
+**Baseline observation:**
+
+```json
+{"energy": {"current": 40, "max": 100}}
+```
+
+**Candidate observation (passing):**
+
+```json
+{"energy": {"current": 25, "max": 100}}
+```
+
+- **Expected verdict:** both rules → `pass`; contract overall → `pass`.
+
+**Candidate observation (violated):**
+
+```json
+{"energy": {"current": -5, "max": 80}}
+```
+
+- **Expected verdict:** `energy-cap-stable` → `violated` (`80 != 100`), `no-negative-energy` → `violated` (`-5 < 0`); contract overall → `violations`.
+
+### 7.3 `set_compare`
+
+**Contract:**
+
+```json
+{
+  "schema": "cl-contract/1",
+  "contract_id": "example-set-compare",
+  "title": "Unlocked abilities are never lost",
+  "rules": [
+    {
+      "kind": "set_compare",
+      "rule_id": "abilities-never-lost",
+      "set_op": "superset",
+      "baseline_path": "abilities.unlocked",
+      "candidate_path": "abilities.unlocked"
+    }
+  ],
+  "waivers": []
+}
+```
+
+**Baseline observation:**
+
+```json
+{"abilities": {"unlocked": ["dash", "scan"]}}
+```
+
+**Candidate observation (passing):**
+
+```json
+{"abilities": {"unlocked": ["scan", "dash", "grapple"]}}
+```
+
+- **Expected verdict:** rule `abilities-never-lost` → `pass` (order-insensitive superset); contract overall → `pass`.
+
+**Candidate observation (violated):**
+
+```json
+{"abilities": {"unlocked": ["dash", "grapple"]}}
+```
+
+- **Expected verdict:** rule `abilities-never-lost` → `violated` (`"scan"` missing from candidate); contract overall → `violations`.
+
+### 7.4 `numeric_delta`
+
+**Contract:**
+
+```json
+{
+  "schema": "cl-contract/1",
+  "contract_id": "example-numeric-delta",
+  "title": "Item counts stay within tolerance",
+  "rules": [
+    {
+      "kind": "numeric_delta",
+      "rule_id": "item-counts-stable",
+      "baseline_path": "inventory.items.*.count",
+      "candidate_path": "inventory.items.*.count",
+      "tolerance": 1
+    }
+  ],
+  "waivers": []
+}
+```
+
+**Baseline observation:**
+
+```json
+{
+  "inventory": {
+    "items": {
+      "medkit": {"count": 3},
+      "cell": {"count": 10}
+    }
+  }
+}
+```
+
+**Candidate observation (passing):**
+
+```json
+{
+  "inventory": {
+    "items": {
+      "medkit": {"count": 2},
+      "cell": {"count": 11}
+    }
+  }
+}
+```
+
+- **Expected verdict:** rule `item-counts-stable` → `pass` (`|2 - 3| <= 1` and `|11 - 10| <= 1`); contract overall → `pass`.
+
+**Candidate observation (violated):**
+
+```json
+{
+  "inventory": {
+    "items": {
+      "medkit": {"count": 0},
+      "cell": {"count": 10}
+    }
+  }
+}
+```
+
+- **Expected verdict:** rule `item-counts-stable` → `violated` (`|0 - 3| = 3 > 1` at `inventory.items.medkit.count`); contract overall → `violations`.
+
+## 8. Combined example (Echoes of Outpost 7)
 
 ```json
 {
