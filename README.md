@@ -83,11 +83,47 @@ end-to-end suite (requires a Godot 4.x binary):
 .venv/bin/python -m pytest tests/e2e/test_godot_adapter.py -q
 ```
 
+## Building from source
+
+```bash
+# Python package (editable install for development)
+python -m venv .venv && .venv/bin/pip install -e ".[dev]"
+
+# Dashboard from source (the compiled output is bundled into releases)
+cd dashboard && npm ci && npm run build && cd ..
+
+# Full test suite (real-game tests run when a Godot binary and materialised
+# builds are available; they skip visibly otherwise)
+.venv/bin/python -m pytest -q
+
+# Release artifacts (wheel + sdist)
+.venv/bin/python -m pip install build && .venv/bin/python -m build
+```
+
+## Contributing
+
+Issues and pull requests are welcome on the public repository; see
+[CONTRIBUTING.md](CONTRIBUTING.md) for the workflow, testing expectations and
+code style. Contributions are licensed under the MIT License (inbound =
+outbound). The license and provenance position of dependencies, tooling and
+research references is documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+and [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md).
+
 ## Status
 
 Pre-release. See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) for what is
 implemented, tested and verified.
 
+## Development assistance
+
+This project was developed with the assistance of local AI agents running on
+the owner's own machine, under the owner's direction, review and verification.
+The software has **no mandatory AI dependency**: everything runs locally with no
+remote or paid AI services, no telemetry and no accounts. See
+[ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md) for the full statement.
+
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE). Copyright (c) 2026 kaykriz.
+Third-party attribution: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md);
+research and tooling acknowledgments: [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md).

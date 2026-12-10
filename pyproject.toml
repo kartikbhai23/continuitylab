@@ -3,7 +3,7 @@ name = "continuitylab"
 version = "0.1.0"
 description = "Local-first cross-version gameplay compatibility laboratory for game developers"
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
 requires-python = ">=3.11"
 authors = [{ name = "ContinuityLab contributors" }]
 keywords = ["game-development", "compatibility", "regression-testing", "save-migration", "quality-assurance"]

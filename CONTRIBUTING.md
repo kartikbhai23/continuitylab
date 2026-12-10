@@ -24,6 +24,9 @@ python -m venv .venv
 .venv/bin/pip install -e ".[browser-tests]"
 .venv/bin/playwright install chromium
 
+# Dashboard source build (dashboard/dist is bundled into release artifacts)
+cd dashboard && npm ci && npm run build && cd ..
+
 # Godot 4.7+ is required for the demonstration game and real-game tests.
 # Point the test suite at it via CONTINUITYLAB_GODOT_BIN or config.
 ```
@@ -58,3 +61,7 @@ See [docs/TESTING.md](docs/TESTING.md). Key invariants every change must preserv
 ## License
 
 By contributing you agree your contributions are licensed under the MIT License.
+The license and provenance position of dependencies, tooling and research
+references is documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and
+[ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md); keep both up to date when you add or
+change a dependency.
