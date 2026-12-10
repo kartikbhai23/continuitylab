@@ -86,10 +86,14 @@ end-to-end suite (requires a Godot 4.x binary):
 ## Building from source
 
 ```bash
+# Install the released wheel directly (no local build needed):
+# pip install https://github.com/kaykriz/continuitylab/releases/download/v0.1.0-alpha/continuitylab-0.1.0-py3-none-any.whl
+
 # Python package (editable install for development)
 python -m venv .venv && .venv/bin/pip install -e ".[dev]"
 
-# Dashboard from source (the compiled output is bundled into releases)
+# Dashboard from source (dashboard/dist is a committed build artifact;
+# rebuild with `npm run build` after UI changes)
 cd dashboard && npm ci && npm run build && cd ..
 
 # Full test suite (real-game tests run when a Godot binary and materialised

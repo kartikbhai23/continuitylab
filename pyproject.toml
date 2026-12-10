@@ -51,13 +51,15 @@ build-backend = "hatchling.build"
 packages = ["src/continuitylab"]
 
 # Ship the built dashboard inside the wheel so `pip install continuitylab`
-# serves the UI, not just the API (RELEASE_AUDIT F-1). dashboard/dist is
-# gitignored, so force-include it explicitly.
+# serves the UI, not just the API (RELEASE_AUDIT F-1). dashboard/dist is a
+# committed build artifact (rebuilt with `npm run build`; CI verifies the
+# committed copy is fresh), and force-include places it inside the wheel.
 [tool.hatch.build.targets.wheel.force-include]
 "dashboard/dist" = "continuitylab/dashboard/dist"
 
-# The sdist must carry the built dashboard too: wheels built from the sdist
-# (e.g. `pip install` from source) need it for the wheel force-include above.
+# The sdist carries the built dashboard too: wheels built from the sdist
+# (e.g. `pip install` from a source checkout) need it for the wheel
+# force-include above.
 # Explicit include list: deterministic contents, no scratch/venv/build dirs.
 [tool.hatch.build.targets.sdist]
 include = [

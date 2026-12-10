@@ -3,7 +3,7 @@
 __pycache__/
 *.py[cod]
 *.egg-info/
-dist/
+/dist/
 build/
 .pytest_cache/
 .coverage
@@ -11,7 +11,6 @@ htmlcov/
 
 # Node / dashboard
 node_modules/
-dashboard/dist/
 *.tsbuildinfo
 .npm-cache/
 .npm-logs/

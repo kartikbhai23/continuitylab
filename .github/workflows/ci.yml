@@ -44,6 +44,8 @@ jobs:
           npm run build
       - name: Verify dist
         run: test -f dashboard/dist/index.html
+      - name: Verify committed dist is fresh
+        run: git diff --exit-code -- dashboard/dist
 
   package:
     name: build distribution

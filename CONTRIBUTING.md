@@ -24,7 +24,9 @@ python -m venv .venv
 .venv/bin/pip install -e ".[browser-tests]"
 .venv/bin/playwright install chromium
 
-# Dashboard source build (dashboard/dist is bundled into release artifacts)
+# Dashboard source build (dashboard/dist is a committed build artifact that is
+# bundled into releases; after changing dashboard/src, run `npm run build` and
+# commit the rebuilt dist — CI fails if the committed copy is stale)
 cd dashboard && npm ci && npm run build && cd ..
 
 # Godot 4.7+ is required for the demonstration game and real-game tests.
