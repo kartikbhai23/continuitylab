@@ -33,13 +33,19 @@ React dashboard, hardening, and release prep.
 - [x] Local FastAPI API (commit `759c092`, 96 tests): project/versions/fixtures/
   contracts/scenarios/runs/jobs/gate/reports/bundles routes; job manager (ThreadPool);
   websocket progress; thread-safe Database (RLock); `serve` CLI (127.0.0.1).
-- [x] Bounded exploration engine (this increment, 109 tests): BFS over action space with
+- [x] Bounded exploration engine (commit `c5c0f7e`, 109 tests): BFS over action space with
   state-pair dedup, seeded deterministic tie-breaking, limits (max_depth/max_states/
   max_actions_per_state/timeout), honest outcomes (complete/partial_limit/partial_timeout/
   failed/non_reproducible), contract evaluation at each state, execution-divergence
   capture; `continuitylab explore` CLI + `POST /api/explore` job.
+- [x] ddmin-style minimisation (this increment, 116 tests): fresh-run validation per
+  candidate, dependency-aware (precondition-broken candidates → `invalid`, skipped not
+  passed), honest "locally minimised (ddmin); not proven globally shortest" label;
+  `run --minimise` CLI + API `minimise` flag; result stored under
+  `reproducibility["minimisation"]` and rendered in markdown/HTML reports.
 - [x] Session bootstrap refactored into reusable `RunOrchestrator.bootstrap_pair`
-  (shared by run pipeline and explorer; failure-safe session cleanup).
+  (shared by run pipeline and explorer; failure-safe session cleanup); `run_scenario`
+  gained a `persist` flag so minimisation candidate runs stay out of the run store.
 
 ## Modified files
 
@@ -70,9 +76,9 @@ plus the pending exploration commit. Key new files this increment:
 
 ```
 .venv/bin/python -m pytest tests/ -q
-109 passed in 4.66s
+116 passed in 5.24s
 ```
-(11 API, 11 CLI, 9 exploration, 9 pipeline, 15 museum, + unit tests.)
+(11 API, 13 CLI, 9 exploration, 4 minimisation, 9 pipeline, 15 museum, 55 unit.)
 
 ## Unresolved issues
 
@@ -85,15 +91,12 @@ plus the pending exploration commit. Key new files this increment:
 
 ## Exact next steps
 
-1. **ddmin-style minimisation** (`minimisation/`): fresh-run validation, dependency-aware
-   (invalid candidates rejected, not passed), "locally minimised" labelling; store the
-   minimised reproduction with the run; wire into run records + reports.
-2. Integrate `godot-game` subagent output when complete (review handoff, run e2e, commit).
-3. React/TS dashboard (overview, versions, museum, scenarios, contract editor, live
+1. Integrate `godot-game` subagent output when complete (review handoff, run e2e, commit).
+2. React/TS dashboard (overview, versions, museum, scenarios, contract editor, live
    exploration, regression inspector, diff viewer, reports, settings) on the real API.
-4. Hardening: malformed-input/cancellation/crash-recovery tests, defect injection,
+3. Hardening: malformed-input/cancellation/crash-recovery tests, defect injection,
    security review.
-5. Release prep: CI workflows + release gate, install instructions, final acceptance.
+4. Release prep: CI workflows + release gate, install instructions, final acceptance.
 
 ## Verified vs unfinished
 
@@ -102,9 +105,12 @@ plus the pending exploration commit. Key new files this increment:
   (4 rule kinds, waivers), museum (immutable fixtures, tamper detection, safe imports),
   adapter protocol + ProcessAdapter + MockAdapter, run orchestration (all verdicts).
 - Reports (markdown/JSON/HTML) + bundles; full CLI with stable exit codes.
-- FastAPI API (all resource routes + jobs + websocket + gate + explore); `serve`.
+- FastAPI API (all resource routes + jobs + websocket + gate + explore + run/minimise);
+  `serve`.
 - Bounded exploration: regression discovery, deterministic seeding, limit enforcement,
   honest outcomes, non-reproducibility detection.
+- ddmin minimisation: local-minimum reduction, dependency-aware invalid-skip, honest
+  labelling, report integration.
 
-**Unfinished:** minimisation, Godot game + adapter integration (subagent running),
+**Unfinished:** Godot game + adapter integration (subagent running),
 dashboard, hardening/defect-injection tests, e2e real-game tests, release prep.

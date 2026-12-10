@@ -171,6 +171,21 @@ def test_explore_job_end_to_end(client):
     assert result["states_explored"] > 0
 
 
+def test_run_with_minimise(client):
+    resp = client.post("/api/runs", json={"scenario_id": "reactor-quest", "minimise": True})
+    assert resp.status_code == 202
+    job = _wait_for_job(client, resp.json()["job_id"])
+    assert job["status"] == "succeeded", job.get("error")
+    result = job["result"]
+    assert result["verdict"] == "regression"
+    minimisation = result["reproducibility"].get("minimisation")
+    assert minimisation is not None
+    assert minimisation["reproduced"] is True
+    ids = [a["action_id"] for a in minimisation["minimised_sequence"]]
+    # collect_scrap ×2 are redundant; the minimum is craft_coil → restore_power.
+    assert ids == ["craft_coil", "restore_power"]
+
+
 def test_fixture_import_via_api(client, tmp_path):
     save2 = tmp_path / "save2.bin"
     save2.write_bytes(b"SECOND-SAVE")

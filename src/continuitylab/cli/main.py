@@ -326,11 +326,14 @@ def validate_scenario(files: tuple) -> None:
 @click.option("--project", type=click.Path(path_type=Path), default=Path("."))
 @click.option("--keep-workdir", is_flag=True, help="Retain the session working directory.")
 @click.option("--bundle", "make_bundle", is_flag=True, help="Write a reproduction bundle.")
+@click.option("--minimise", "do_minimise", is_flag=True,
+              help="On regression, ddmin-reduce the failing action sequence "
+                   "(fresh-run validated; result stored with the run).")
 @click.option("--output", type=click.Path(path_type=Path), default=None,
               help="Report output directory (default: <project>/data/exports/<run_id>).")
 @click.option("--json", "as_json", is_flag=True, help="Emit the run record as JSON on stdout.")
 def run(scenario_file: Path, contract_files: tuple, project: Path, keep_workdir: bool,
-        make_bundle: bool, output: Path | None, as_json: bool) -> None:
+        make_bundle: bool, do_minimise: bool, output: Path | None, as_json: bool) -> None:
     """Run a compatibility scenario against baseline and candidate versions."""
     services = _load_services(project)
     try:
@@ -375,6 +378,17 @@ def run(scenario_file: Path, contract_files: tuple, project: Path, keep_workdir:
         _fail(str(exc), 3)
         raise
 
+    # Optional ddmin minimisation of the failing sequence (fresh-run validated).
+    if do_minimise and record.verdict == "regression" and scenario.actions:
+        from ..minimisation import DdminMinimiser
+
+        minimiser = DdminMinimiser(
+            services.orchestrator, contracts, run_id_prefix=f"{run_id}-min"
+        )
+        mresult = minimiser.minimise(scenario, scenario.actions)
+        record.reproducibility["minimisation"] = mresult.to_dict()
+        services.orchestrator._persist(record)  # re-persist with minimisation data
+
     # Reports.
     report_dir = Path(output) if output else services.project.data_dir / "exports" / run_id
     paths = write_reports(record, report_dir, project_name=services.project.config.name)
@@ -418,6 +432,13 @@ def _print_run_summary(record, paths, bundle_path) -> None:
     if record.first_divergence:
         d = record.first_divergence
         click.echo(f"first divergence: step {d['step_index']} ({d['action_id']}) — {d['reason']}: {d.get('detail', '')}")
+    minimisation = record.reproducibility.get("minimisation")
+    if minimisation:
+        ids = " → ".join(a["action_id"] for a in minimisation.get("minimised_sequence", []))
+        click.echo(f"minimised reproduction: {ids}")
+        click.echo(f"  ({minimisation.get('label', '')}; reproduced="
+                   f"{'yes' if minimisation.get('reproduced') else 'no'}, "
+                   f"runs={minimisation.get('runs_performed', '?')})")
     click.echo(f"run id: {record.run_id}")
     click.echo(f"reports: {paths['markdown']}")
     click.echo(f"         {paths['html']}")

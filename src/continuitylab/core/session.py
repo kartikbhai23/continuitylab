@@ -185,6 +185,7 @@ class RunOrchestrator:
         *,
         run_id: str,
         keep_workdir: bool = False,
+        persist: bool = True,
         on_event: Callable[[str, dict[str, Any]], None] | None = None,
     ) -> RunRecord:
         project = self.project
@@ -344,7 +345,8 @@ class RunOrchestrator:
                 record.reproducibility["workdir_retained"] = str(session_root)
 
         # Persist.
-        self._persist(record)
+        if persist:
+            self._persist(record)
         return record
 
     # -- helpers ------------------------------------------------------------------

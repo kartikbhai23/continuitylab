@@ -1,0 +1,28 @@
+{
+  "fixtures": [
+    {
+      "file": "outpost-v1.0-earlygame.save",
+      "schema_version": 1,
+      "sha256": "5481217570c922489e1e1a12cf9c45d749fef5f870aeeee053f52b196c1c4b61",
+      "bytes": 1640
+    },
+    {
+      "file": "outpost-v1.0-endgame.save",
+      "schema_version": 1,
+      "sha256": "b7d83681e480fede5a54f041837a2b60bdc7901e1af33f586131034b8ac4caa6",
+      "bytes": 1800
+    },
+    {
+      "file": "outpost-v1.0-midgame.save",
+      "schema_version": 1,
+      "sha256": "51f2f6fcce106d7f5b16a72286b54de8d2c22ba19a6ed0edaa8e02bceda9c769",
+      "bytes": 1711
+    },
+    {
+      "file": "outpost-v1.1-midgame.save",
+      "schema_version": 2,
+      "sha256": "fe15001d2920b48718aace6f6a390de4a7f44f8e083877cf87f04f82d60da488",
+      "bytes": 1796
+    }
+  ]
+}

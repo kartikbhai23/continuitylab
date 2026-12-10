@@ -220,3 +220,25 @@ def test_cli_explore_json_output(runner, project_dir):
     assert payload["has_regressions"] is True
     assert payload["outcome"] in ("complete", "partial_limit")
     assert payload["violations"]
+
+
+def test_cli_run_minimise(runner, project_dir):
+    setup_project(runner, project_dir, regressions=True)
+    result = runner.invoke(cli, ["run",
+                                 "--scenario", str(project_dir / "scenarios" / "reactor-quest.json"),
+                                 "--project", str(project_dir), "--minimise"])
+    # Regression found → exit 1; minimised reproduction reported.
+    assert result.exit_code == 1, result.output
+    assert "minimised reproduction" in result.output
+    # The scenario sequence is reduced (collect_scrap ×2 are redundant).
+    assert "craft_coil" in result.output and "restore_power" in result.output
+
+
+def test_cli_run_minimise_skipped_on_pass(runner, project_dir):
+    setup_project(runner, project_dir, regressions=False)
+    result = runner.invoke(cli, ["run",
+                                 "--scenario", str(project_dir / "scenarios" / "reactor-quest.json"),
+                                 "--project", str(project_dir), "--minimise"])
+    assert result.exit_code == 0, result.output
+    # No regression → no minimisation section.
+    assert "minimised reproduction" not in result.output

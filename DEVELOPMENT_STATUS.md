@@ -32,7 +32,7 @@ Legend: ✅ verified complete · 🚧 in progress · ⏳ pending · ❓ uncertai
 | Report generation (markdown/JSON/self-contained HTML) | ✅ | reports/generator.py; commit 2225b5b |
 | Reproduction bundle export/inspect/extract | ✅ | reports/bundle.py (zip-slip-safe) |
 | Full CLI (init/version/fixture/validate/run/gate/report/bundle/explore/serve) | ✅ | cli/main.py; stable exit codes; 11 CLI integration tests |
-| Unit + integration tests (mock adapter) | ✅ | **109 tests passing** (commit pending) |
+| Unit + integration tests (mock adapter) | ✅ | **116 tests passing** (commit pending) |
 
 ## Milestone 3 — Exploration and minimisation
 
@@ -41,8 +41,8 @@ Legend: ✅ verified complete · 🚧 in progress · ⏳ pending · ❓ uncertai
 | Bounded explorer (BFS, seeds, limits, state-pair dedup, honest outcomes) | ✅ | exploration/explorer.py; 9 integration tests (regression discovery, determinism, max_depth/max_states/timeout, non-reproducibility) |
 | Reachability goals | ✅ (as contracts) | Expressed as `value_compare` contracts over state paths; evaluated like any rule (docs/BEHAVIOUR_CONTRACTS.md) |
 | Exploration CLI + API job | ✅ | `continuitylab explore`; `POST /api/explore`; exit codes 0/1/3/4 |
-| ddmin-style minimisation with fresh-run validation | ⏳ | next |
-| Reproduction bundle export/import | 🚧 | bundle export exists; minimised-reproduction storage pending |
+| ddmin-style minimisation with fresh-run validation | ✅ | minimisation/minimiser.py; 4 integration tests (local minimum, dependency-aware invalid-skip, honest label); `run --minimise` CLI + API `minimise` flag; stored under `reproducibility["minimisation"]`; shown in reports |
+| Reproduction bundle export/import | 🚧 | bundle export exists; minimised-reproduction included in run record/reports |
 
 ## Milestone 4 — Godot integration and demonstration game
 

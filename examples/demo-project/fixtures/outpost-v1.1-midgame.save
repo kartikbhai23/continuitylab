@@ -1,0 +1,99 @@
+{
+  "schema_version": 2,
+  "state": {
+    "abilities": {
+      "unlocked": [
+        "override"
+      ]
+    },
+    "energy": {
+      "current": 92,
+      "max": 100
+    },
+    "inventory": {
+      "items": {
+        "coil": {
+          "count": 1,
+          "keywords": [
+            "crafted",
+            "component"
+          ]
+        },
+        "fuel_cell": {
+          "count": 1,
+          "keywords": [
+            "resource",
+            "power"
+          ]
+        },
+        "medkit": {
+          "count": 0,
+          "keywords": [
+            "crafted",
+            "medical"
+          ]
+        },
+        "scrap": {
+          "count": 4,
+          "keywords": [
+            "resource",
+            "material"
+          ]
+        }
+      }
+    },
+    "meta": {
+      "by": "outpost-7",
+      "schema": "2"
+    },
+    "npc": {
+      "dialogue": {
+        "ren": {
+          "dialogue_flags": {
+            "warned_about_reactor": true
+          },
+          "stage": 1
+        }
+      }
+    },
+    "quests": {
+      "q_comms": {
+        "stage": 1,
+        "status": "active"
+      },
+      "q_medbay": {
+        "stage": 0,
+        "status": "active"
+      },
+      "q_reactor": {
+        "stage": 1,
+        "status": "active"
+      }
+    },
+    "world": {
+      "current": "lab",
+      "regions": {
+        "comms_array": {
+          "accessible": true,
+          "discovered": false
+        },
+        "lab": {
+          "accessible": true,
+          "discovered": true
+        },
+        "med_bay": {
+          "accessible": true,
+          "discovered": false
+        },
+        "outpost": {
+          "accessible": true,
+          "discovered": true
+        },
+        "reactor_core": {
+          "accessible": true,
+          "discovered": false
+        }
+      }
+    }
+  }
+}

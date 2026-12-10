@@ -123,6 +123,7 @@ class RunRequest(StrictModel):
     scenario_id: str
     contract_ids: list[str] = Field(default_factory=list)
     keep_workdir: bool = False
+    minimise: bool = False
 
 
 # ---------------------------------------------------------------------------
@@ -452,6 +453,16 @@ def start_run(body: RunRequest) -> dict[str, Any]:
             keep_workdir=body.keep_workdir,
             on_event=lambda event, data: jobs.emit(job, event, data),
         )
+        if body.minimise and record.verdict == "regression" and scenario.actions:
+            from ..minimisation import DdminMinimiser
+
+            minimiser = DdminMinimiser(
+                services.orchestrator, contracts, run_id_prefix=f"{run_id}-min",
+                on_event=lambda event, data: jobs.emit(job, event, data),
+            )
+            mresult = minimiser.minimise(scenario, scenario.actions)
+            record.reproducibility["minimisation"] = mresult.to_dict()
+            services.orchestrator._persist(record)
         return record.model_dump(mode="json")
 
     job = jobs.submit("run", _work, {"scenario_id": body.scenario_id, "run_id": run_id})
