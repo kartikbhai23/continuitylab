@@ -105,20 +105,19 @@ unlocked regions). Multiple fixtures let you catch different regression classes.
 ## 5. Write behavioural contracts
 
 Contracts declare what must *not* change. Start with two or three rules that
-matter most to your players. See `docs/BEHAVIOUR_CONTRACTS.md` for the six rule
-kinds (`set_compare`, `numeric_delta`, `value_compare`, `membership`, `path`,
-`pattern_preservation`) and worked examples. A contract file lives in
-`contracts/` and is validated with:
+matter most to your players. See `docs/BEHAVIOUR_CONTRACTS.md` §3 for the four
+contract rule kinds (`pattern_preservation`, `value_compare`, `set_compare`,
+`numeric_delta`); profile actions separately support membership and path
+action kinds. A contract file lives in `contracts/` and is validated with:
 
 ```bash
-continuitylab validate --project my-game-lab
+continuitylab validate contract contracts/my-contract.json
 ```
 
 ## 6. Define a scenario
 
 A scenario binds a fixture, two versions, an ordered list of semantic actions
-and the contracts to evaluate. Copy the shape from the repository's
-`demo-project/scenarios/demo-quest.json`:
+and the contracts to evaluate (schema `cl-scenario/1`):
 
 ```json
 {
@@ -133,12 +132,17 @@ and the contracts to evaluate. Copy the shape from the repository's
 }
 ```
 
+Validate the scenario file with `continuitylab validate scenario scenarios/my-quest.json`.
+
 ## 7. Run and inspect
 
 ```bash
-continuitylab run --project my-game-lab --scenario my-quest
+continuitylab run --project my-game-lab --scenario scenarios/my-quest.json
 continuitylab serve --project my-game-lab   # dashboard at http://127.0.0.1:8765
 ```
+
+A worked project layout with fixtures and configuration lives in
+`examples/demo-project/` in the repository.
 
 The run report shows the first meaningful divergence, contract results and a
 minimised reproduction (labelled "locally minimised (ddmin); not proven

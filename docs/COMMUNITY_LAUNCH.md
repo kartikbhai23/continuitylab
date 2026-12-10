@@ -27,10 +27,10 @@ standing instruction). This document is a plan, not a record of posted activity.
   with a minimised, reproducible reproducer. A release gate fails CI when
   contracts are violated.
 - **Install (released wheel, no build needed):**
-  `pip install https://github.com/kaykriz/continuitylab/releases/download/v0.1.0-alpha/continuitylab-0.1.0-py3-none-any.whl`
+  `pip install https://github.com/kaykriz/continuitylab/releases/download/v0.1.1-alpha/continuitylab-0.1.1-py3-none-any.whl`
   then `continuitylab demo` (self-contained regression demo, no Godot needed).
 - **Repository:** https://github.com/kaykriz/continuitylab (MIT, public issues)
-- **Release:** https://github.com/kaykriz/continuitylab/releases/tag/v0.1.0-alpha
+- **Release:** https://github.com/kaykriz/continuitylab/releases/tag/v0.1.1-alpha
 - **Docs:** README.md, docs/ADAPTER_PROTOCOL.md, docs/BEHAVIOUR_CONTRACTS.md,
   docs/TESTING.md, docs/PRIOR_ART.md, ARCHITECTURE.md
 - **Honest limitations (always state):** alpha software; exploration is bounded

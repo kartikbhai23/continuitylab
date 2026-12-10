@@ -10,7 +10,7 @@ agents (tracked in ROADMAP.md; public records: issues #1–#4, recruitment
 labels removed). Issue reconciliation for the v0.1.1 cycle:
 `docs/ISSUE_RESOLUTION_0.1.1.md`.
 
-- ⏳ #1 — Worked examples for all six contract rule kinds (docs).
+- ⏳ #1 — Worked examples for all four contract rule kinds (docs).
 - ⏳ #2 — Waiver approver/timestamp/reason on dashboard run detail.
 - ⏳ #3 — Integration tests for gate behaviour with waived violations.
 - ⏳ #4 — Example project for the waiver approval workflow.
@@ -31,7 +31,7 @@ External review items and disposition:
 | 6 | CI installs/tests actual wheel + sdist in clean envs | ✅ ci.yml `artifacts` job |
 | 7 | Mandatory Godot + browser RC checks, pinned verified deps | ✅ release-candidate.yml (Godot 4.7.2 pinned+asserted; playwright 1.65.3; skip = fail) |
 | 8 | Both gate outcomes verified (regressed fails, corrected passes) | ✅ `scripts/verify_gate_outcomes.sh` local run: regressed=1, corrected=0; CI release-candidate runs it |
-| 9 | Fresh-clone install without local/untracked files | ✅ clean clone at tag: editable install + suite 138 passed/1 skipped; wheel+sdist clean-env smokes pass |
+| 9 | Fresh-clone install without local/untracked files | ✅ clean clone at tag: editable install + suite 138 passed/1 skipped with a Godot binary present (126 passed/13 skipped without); wheel+sdist clean-env smokes pass |
 | 10 | Godot integration tutorial | ✅ docs/TUTORIAL_GODOT_INTEGRATION.md |
 | 11 | PyPI-assuming docs corrected | ✅ RELEASE_PROCESS + README use release URLs; no-PyPI policy documented |
 | 12 | All README images/GIFs/doc links/download links verified | ✅ link check: 26 OK, 0 broken; 4 v0.1.1 release URLs pending publication |

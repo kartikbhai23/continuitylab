@@ -16,7 +16,7 @@ implementation per the autonomous-maintenance policy.
 
 | Issue | Classification | Reproduction | Disposition |
 |---|---|---|---|
-| #1 docs: worked examples for six rule kinds | Documentation enhancement (maintainer-created task) | N/A — not a defect | Migrated to internal backlog (ROADMAP.md, DEVELOPMENT_STATUS.md); `good first issue` label removed; kept open as public suggestion record; clarifying comment posted |
+| #1 docs: worked examples for the four contract rule kinds | Documentation enhancement (maintainer-created task) | N/A — not a defect | Migrated to internal backlog (ROADMAP.md, DEVELOPMENT_STATUS.md); `good first issue` label removed; kept open as public suggestion record; clarifying comment posted |
 | #2 dashboard: waiver approver/timestamp/reason | Enhancement (maintainer-created task) | N/A — not a defect | Migrated to internal backlog; `help wanted` label removed; volunteer reply posted welcoming a voluntary PR without making assistance a dependency; kept open |
 | #3 testing: gate behaviour with waived violations | Testing enhancement (maintainer-created task) | N/A — not a defect | Migrated to internal backlog; `help wanted` label removed; kept open as public record |
 | #4 examples: waiver approval workflow project | Enhancement (maintainer-created task) | N/A — not a defect | Migrated to internal backlog; `good first issue` label removed; kept open as public record |

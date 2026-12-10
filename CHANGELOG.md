@@ -22,8 +22,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - README: CI / Release Gate / license badges, prominent v0.1.1-alpha download
   links, platform support matrix (Linux tested; macOS and Windows untested) and
   a "See it in action" media section.
-- `docs/COMMUNITY_LAUNCH.md`: owner-gated community outreach plan; starter
-  issues #1–#5 for new contributors.
+- `docs/COMMUNITY_LAUNCH.md`: owner-gated community outreach plan; community
+  feedback channel #5 (maintainer-created tasks #1–#4 are tracked internally
+  per ROADMAP.md; see `docs/ISSUE_RESOLUTION_0.1.1.md`).
 
 ### Changed
 - README quick start: virtual-environment activation for Linux/macOS/Windows

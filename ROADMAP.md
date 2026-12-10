@@ -70,7 +70,7 @@ through GitHub labels. Public records: issues #1–#4 (recruitment labels
 removed; kept open as suggestion records). Issue-resolution report:
 `docs/ISSUE_RESOLUTION_0.1.1.md`.
 
-- [ ] #1 — Worked examples for all six contract rule kinds in
+- [ ] #1 — Worked examples for all four contract rule kinds in
       `docs/BEHAVIOUR_CONTRACTS.md`.
 - [ ] #2 — Surface waiver approver, timestamp and reason on the dashboard run
       detail (currently only the waiver id is shown).
