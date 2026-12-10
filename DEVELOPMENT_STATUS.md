@@ -1,0 +1,83 @@
+# DEVELOPMENT_STATUS.md — Live project status
+
+**Last updated:** 2026-12-10 (Milestone 1 in progress)
+**Updated by:** orchestrator at every verified increment.
+
+Legend: ✅ verified complete · 🚧 in progress · ⏳ pending · ❓ uncertain/needs evidence
+
+## Milestone 1 — Research and foundations
+
+| Item | Status | Evidence |
+|---|---|---|
+| Environment inspection (Python 3.14.4, Node 24.22, Godot 4.7.2 stable, uv 0.13.13, Blender, FFmpeg, SearXNG) | ✅ | session logs 2026-12-10 |
+| Git repository initialised (branch `main`) | ✅ | `git log` |
+| Project skeleton + pyproject + venv + dependency install | ✅ | `uv pip install -e .[dev]` succeeded; imports verified |
+| Charter, architecture, ADRs 0001–0006, security model, roadmap, contributing, changelog | ✅ | files in repo root and docs/adr |
+| Prior-art investigation (docs/PRIOR_ART.md) | 🚧 | delegated to research subagent |
+| End-to-end vertical slice | ⏳ | requires Milestones 2–4 components |
+
+## Milestone 2 — Core compatibility engine
+
+| Item | Status |
+|---|---|
+| Canonical observation model + canonicalisation | ⏳ |
+| Comparison + first-divergence detection | ⏳ |
+| Contract schema + rule evaluator + waivers | ⏳ |
+| Save Museum (immutable fixtures + SQLite metadata + safe import) | ⏳ |
+| Run orchestration + reproducibility metadata | ⏳ |
+| Report generation | ⏳ |
+| Unit + integration tests (mock adapter) | ⏳ |
+
+## Milestone 3 — Exploration and minimisation
+
+| Item | Status |
+|---|---|
+| Bounded explorer (seeds, limits, dedup, honest outcomes) | ⏳ |
+| Reachability goals | ⏳ |
+| ddmin-style minimisation with fresh-run validation | ⏳ |
+| Reproduction bundle export/import | ⏳ |
+
+## Milestone 4 — Godot integration and demonstration game
+
+| Item | Status |
+|---|---|
+| Adapter protocol spec (docs/ADAPTER_PROTOCOL.md) | ⏳ |
+| Engine-side process supervision | ⏳ |
+| Godot reference adapter addon | ⏳ |
+| Echoes of Outpost 7 gameplay systems | ⏳ |
+| Three versions (1.0/1.1/1.2) as git tags + materialisation script | ⏳ |
+| Historical saves captured through gameplay | ⏳ |
+| Real-game e2e tests | ⏳ |
+
+## Milestone 5 — Dashboard
+
+| Item | Status |
+|---|---|
+| FastAPI routes + jobs + websocket progress | ⏳ |
+| React/TS dashboard views | ⏳ |
+| Accessibility + empty states + error handling | ⏳ |
+
+## Milestone 6 — Hardening and verification
+
+| Item | Status |
+|---|---|
+| Malformed-input / cancellation / crash-recovery tests | ⏳ |
+| Defect-injection verification | ⏳ |
+| Playwright browser acceptance | ⏳ |
+| Security review | ⏳ |
+
+## Milestone 7 — Release preparation
+
+| Item | Status |
+|---|---|
+| Release candidate + install instructions + screenshots | ⏳ |
+| CI workflows + release gate | ⏳ |
+| Final acceptance vs charter criteria | ⏳ |
+
+## Known uncertainties
+
+- ❓ Python 3.14 compatibility of all dev dependencies (verified: fastapi 0.166,
+  pydantic 2.14.4, pytest install cleanly; full suite pending).
+- ❓ Playwright browser download size vs available disk (15 GB free) — optional extra.
+- ❓ Whether named prior-art projects (SaveCompat, Desync Doctor, Quest'n'Click,
+  Godot Demo Recorder) exist publicly — under verification by the research agent.

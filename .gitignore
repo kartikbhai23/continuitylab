@@ -1,0 +1,32 @@
+# .venv/
+.uv-cache/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Node / dashboard
+node_modules/
+dashboard/dist/
+*.tsbuildinfo
+
+# Godot
+game/**/.godot/
+game/**/build/
+*.import
+
+# Project data (created at runtime; demo project data is generated, not committed)
+data/
+*.sqlite3
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+*.swp
+
+# uv lock is committed for reproducibility; keep it tracked.

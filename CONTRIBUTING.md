@@ -1,0 +1,60 @@
+# CONTRIBUTING.md
+
+Thanks for your interest in ContinuityLab!
+
+## Ground rules
+
+1. **Read the charter first.** [PROJECT_CHARTER.md](PROJECT_CHARTER.md) defines scope,
+   invariants and acceptance criteria. [ARCHITECTURE.md](ARCHITECTURE.md) describes the
+   system; [AGENTS.md](AGENTS.md) describes the working workflow (it applies to human
+   contributors too).
+2. **One writer per file.** Coordinate before touching files others are working on.
+3. **Verify before claiming.** Link executable evidence (test runs, logs) with every
+   substantive change. Never fabricate results.
+4. **Honesty about completeness.** Report bounded/inconclusive results as such.
+
+## Development setup
+
+```bash
+# Python 3.11+ recommended (3.14 verified in development)
+python -m venv .venv
+.venv/bin/pip install -e ".[dev]"
+
+# Optional: browser acceptance tests
+.venv/bin/pip install -e ".[browser-tests]"
+.venv/bin/playwright install chromium
+
+# Godot 4.7+ is required for the demonstration game and real-game tests.
+# Point the test suite at it via CONTINUITYLAB_GODOT_BIN or config.
+```
+
+## Workflow
+
+1. Fork/branch; keep changes focused.
+2. Add or update tests **with** the change. New engine behaviour needs unit tests;
+   new boundary behaviour needs integration tests.
+3. Run the suite: `.venv/bin/pytest`. Real-game tests run when a Godot binary and
+   materialised builds are available; they skip visibly otherwise.
+4. Update the relevant docs (`docs/`, ADRs for significant decisions,
+   `DEVELOPMENT_STATUS.md` for progress).
+5. Commit with a message describing **what was verified**.
+
+## Testing expectations
+
+See [docs/TESTING.md](docs/TESTING.md). Key invariants every change must preserve:
+
+- Historical fixtures are never modified (hash-verified before/after).
+- Exploration outcomes are deterministic for a given seed and limits.
+- Incomplete exploration is reported as incomplete.
+- Imported data never executes code; path traversal is rejected.
+
+## Code style
+
+- Python: strict pydantic models at boundaries; type hints; small modules with
+  explicit interfaces; no hidden global state.
+- TypeScript/React: functional components, typed props, no placeholder views.
+- GDScript: follow Godot conventions; the adapter addon stays self-contained.
+
+## License
+
+By contributing you agree your contributions are licensed under the MIT License.
