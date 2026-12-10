@@ -17,6 +17,21 @@ candidate game (v1.1) ──▶  migrate + load save   ──▶  run actions  �
                                               first divergence ─▶ minimisation ─▶ reproducible evidence
 ```
 
+## See it in action
+
+![Animated demo: dashboard journey — overview, runs, regression inspector, contracts, Save Museum, versions](media/demo.gif)
+
+| Overview | Regression inspector |
+|---|---|
+| ![Dashboard overview](media/screenshots/overview.png) | ![Regression inspector with first divergence and minimised reproduction](media/screenshots/run-detail.png) |
+
+| Contracts | Save Museum |
+|---|---|
+| ![Contracts editor](media/screenshots/contracts.png) | ![Save Museum](media/screenshots/fixtures.png) |
+
+Captured from `continuitylab demo` (mock adapter, no Godot required). Alpha UI;
+screenshots and demo are regenerated per release.
+
 ## Why
 
 Save-compatibility tooling answers *"can the save be loaded?"*. Players care about

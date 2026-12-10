@@ -83,3 +83,22 @@ in the 2026-12-10 request.
 - **Verified:** everything under Test results above; publication state queried
   via the GitHub API and anonymous HTTP.
 - **Unfinished:** none for the alpha publication scope.
+
+## Addendum — organic discovery preparation (same day)
+
+- Topics (15) and a concise alpha-labelled description set via the GitHub API.
+- `media/` added: `demo.gif` (12-frame dashboard journey, 249 KB), four genuine
+  dashboard screenshots captured with Playwright from `continuitylab demo`, and
+  `social-preview.png` (1280×640). README gained a "See it in action" section.
+- CI/Release Gate failure root-caused and fixed: hatchling force-includes
+  `dashboard/dist`, which was gitignored, so every fresh-clone install failed.
+  The compiled dashboard (204 KB, byte-identical rebuild verified) is now a
+  committed build artifact with a CI freshness guard (`git diff --exit-code`).
+  CI and Release Gate verified green on the fix commit.
+- Five starter issues (#1–#5) created with verified premises (rule-kind examples,
+  waiver surfacing, gate waiver tests, waiver-workflow example, alpha feedback).
+- `docs/COMMUNITY_LAUNCH.md` written: outreach plan, communities, posting
+  guidelines, approval gate, metrics. **No external posts published** (owner
+  approval required for each).
+- Social preview has no public REST endpoint (404); artwork ships in-repo with
+  one-click upload instructions for the owner.
