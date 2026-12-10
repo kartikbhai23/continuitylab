@@ -1,0 +1,25 @@
+{
+  "schema": "cl-contract/1",
+  "contract_id": "abilities-preserved",
+  "rules": [
+    {
+      "kind": "set_compare",
+      "rule_id": "abilities-never-lost",
+      "set_op": "subset",
+      "baseline_path": "abilities.unlocked",
+      "candidate_path": "abilities.unlocked"
+    }
+  ],
+  "waivers": [
+    {
+      "waiver_id": "w-scan-deprecated-1.1",
+      "rule_id": "abilities-never-lost",
+      "justification": "v1.1 intentionally replaces the legacy scan ability with pulse_radar.",
+      "approved_by": "tech-lead",
+      "date": "2026-12-10",
+      "scope": {
+        "version_pairs": [["game-1.0", "game-1.1"]]
+      }
+    }
+  ]
+}

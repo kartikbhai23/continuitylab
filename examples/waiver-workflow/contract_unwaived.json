@@ -1,0 +1,14 @@
+{
+  "schema": "cl-contract/1",
+  "contract_id": "abilities-preserved",
+  "rules": [
+    {
+      "kind": "set_compare",
+      "rule_id": "abilities-never-lost",
+      "set_op": "subset",
+      "baseline_path": "abilities.unlocked",
+      "candidate_path": "abilities.unlocked"
+    }
+  ],
+  "waivers": []
+}
