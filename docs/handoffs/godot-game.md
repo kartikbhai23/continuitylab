@@ -1,8 +1,8 @@
 # Handoff record: godot-game (Godot gameplay engineer)
 
 **Owner:** godot-game
-**Updated:** 2026-12-10T14:20+05:30
-**Status:** in progress — M1–M4 COMPLETE, starting M5 (fixture capture)
+**Updated:** 2026-12-10T14:40+05:30
+**Status:** COMPLETE — M1–M6 all done and verified (e2e suite: 12 passed)
 
 ## Current objective
 
@@ -10,8 +10,8 @@ Shared task `task-1` (claimed, revision 2): build the Echoes of Outpost 7 demons
 game + cl_protocol:1 reference adapter under `game/`, three version snapshots
 (1.0 baseline / 1.1 regressed / 1.2 fixed), materialisation + fixture-capture scripts,
 and e2e tests against the real engine's `ProcessAdapter`.
-**M1 (stdin/stdout), M2 (game project), M3 (adapter), M4 (versions + materialise)
-are COMPLETE and smoke-verified. Next: M5 (fixture capture), then M6 (e2e tests).**
+**M1–M6 are COMPLETE. The e2e suite (`tests/e2e/test_godot_adapter.py`) passes 12/12
+against the real materialised Godot builds. No outstanding work on task-1.**
 
 ## Completed work
 
@@ -54,6 +54,17 @@ are COMPLETE and smoke-verified. Next: M5 (fixture capture), then M6 (e2e tests)
   behaviour verified end-to-end (build/verify_migration.py): v1.1 load/migrate of a
   schema-1 save DROPS ren.flags (tags/region restored); v1.2 PRESERVES flags; v1.1
   native schema-2 saves round-trip. See Test results for hashes.
+- [x] **M6 — e2e tests COMPLETE.** `tests/e2e/test_godot_adapter.py` (pytest, module-level
+  `skipif` when the godot binary is absent) drives the REAL materialised builds through the
+  engine's own `ProcessAdapter` + `ProjectServices`/`RunOrchestrator`. **12 tests, all
+  passing:** hello conformance ×3 versions (game_id/version/schema/capabilities/10-action
+  profile), observe initial §6 shape, enumerate_actions, execute_action + game-level failure
+  (ok:false), save→load round-trip (state equal), terminate exit 0, migration drops flags in
+  v1.1 / preserves in v1.2, and the compatibility scenario: baseline v1.0 vs candidate v1.1 →
+  verdict **regression** (scan lost), vs candidate v1.2 → **pass** under an
+  `abilities-never-lost` set_compare contract. Also created the optional
+  `examples/demo-project/continuitylab.json` (registers the three versions; validates against
+  `ProjectConfig`) + `examples/demo-project/README.md`.
 
 ## M1 results — WORKING stdin/stdout approach (VERIFIED)
 
@@ -162,6 +173,12 @@ func _handle(line: String):
   game_state.gd + save_system.gd; in-world RELEASNOTES.md that does NOT call them
   regressions).
 - `scripts/materialise_versions.sh` — materialises the three snapshots into build/.
+- `scripts/capture_fixtures.py` — launches materialised v1.0/v1.1 via the adapter protocol,
+  runs scripted gameplay, copies saves + manifest.json into examples/demo-project/fixtures/.
+- `tests/e2e/test_godot_adapter.py` — pytest e2e suite (conformance + migration +
+  compatibility scenario) against the materialised builds via ProcessAdapter/RunOrchestrator.
+- `examples/demo-project/` — continuitylab.json (registers outpost-1.0/1.1/1.2), README.md,
+  fixtures/ (captured saves + manifest.json).
 - `build/` — generated (gitignored): materialised builds + smoke drivers (.xdg/ holds
   XDG_DATA_HOME for headless runs).
 
@@ -233,6 +250,29 @@ M4 version smoke (build/smoke_versions.py):
   v1.2: hello game 1.2.0 schema 3; restore_power → abilities [override, scan] ✓
   materialise_versions.sh: materialises all three; refuses overwrite w/o --force (exit 1);
     --force rebuilds — VERIFIED.
+
+M5 fixture capture (scripts/capture_fixtures.py; builds via materialise_versions.sh --force):
+  examples/demo-project/fixtures/manifest.json sha256:
+    outpost-v1.0-earlygame.save  schema 1  5481217570c922489e1e1a12cf9c45d749fef5f870aeeee053f52b196c1c4b61
+    outpost-v1.0-midgame.save    schema 1  51f2f6fcce106d7f5b16a72286b54de8d2c22ba19a6ed0edaa8e02bceda9c769
+    outpost-v1.0-endgame.save    schema 1  b7d83681e480fede5a54f041837a2b60bdc7901e1af33f586131034b8ac4caa6
+    outpost-v1.1-midgame.save    schema 2  fe15001d2920b48718aace6f6a390de4a7f44f8e083877cf87f04f82d60da488
+  Migration behaviour (build/verify_migration.py): ALL CHECKS PASSED — v1.1 load/migrate of
+    schema-1 DROPS ren.flags (tags/region restored); v1.2 PRESERVES flags; v1.1 native
+    schema-2 save round-trips with flags intact.
+
+M6 e2e suite — command: .venv/bin/python -m pytest tests/e2e/ -q
+  12 passed in 8.72s  (PYTEST_EXIT=0)
+  test_hello_conformance[outpost-1.0|1.1|1.2] PASSED (game_id/version/schema/capabilities/10 actions)
+  test_observe_initial_shape PASSED (§6 shape: quests/inventory/abilities/world/npc/energy)
+  test_enumerate_actions PASSED (10 actions)
+  test_execute_action_and_game_level_failure PASSED (ok:false + error + observation:null)
+  test_save_load_roundtrip PASSED (state equal after save→load)
+  test_terminate_exits_cleanly PASSED (exit 0)
+  test_migration_drops_flags_in_v11 PASSED (flags={} after 1→2; tags/region restored)
+  test_migration_preserves_flags_in_v12 PASSED (flags preserved after 1→3)
+  test_compatibility_v11_is_regression PASSED (verdict=regression; scan lost)
+  test_compatibility_v12_passes PASSED (verdict=pass; abilities equal)
 ```
 
 ## Unresolved issues
@@ -241,25 +281,21 @@ M4 version smoke (build/smoke_versions.py):
 
 ## Exact next steps
 
-1. M5: `scripts/capture_fixtures.py` — launch materialised v1.0 headless via the adapter
-   protocol, execute scripted gameplay (explore → collect_scrap ×N → craft_coil →
-   talk_ren → restore_power → save_game), copy saves into `examples/demo-project/fixtures/`
-   (outpost-v1.0-earlygame/midgame/endgame.save); ALSO capture a v1.1-era save (schema 2)
-   for migration testing. Record capture commands + sha256 hashes here.
-2. M6: `tests/e2e/test_godot_adapter.py` (pytest, skipif godot absent): ProcessAdapter
-   conformance (hello/load_save/observe/actions/terminate) against materialised builds;
-   compatibility scenario via ProjectServices + RunOrchestrator.run_scenario with
-   `abilities-never-lost` set_compare contract → verdict regression for (1.0,1.1), pass
-   for (1.0,1.2); migration test: schema-1 fixture into v1.1 (1→2, flags dropped) vs
-   v1.2 (1→3, flags survive). Run `.venv/bin/python -m pytest tests/e2e/ -q`; record output.
-3. Optionally `examples/demo-project/continuitylab.json` registering the three versions
-   (versions need `metadata: {"game_id": "echoes-of-outpost-7"}` for the engine's
-   game_id check; launch.command uses the M1-verified invocation + XDG_DATA_HOME env).
-4. Update this handoff after M5/M6; final message to lead.
+None — task-1 is complete (M1–M6). For a future session resuming from repo docs +
+this handoff + git:
+- Re-materialise builds if needed: `./scripts/materialise_versions.sh --force`.
+- Re-capture fixtures if the game changes: `.venv/bin/python scripts/capture_fixtures.py`.
+- Re-run the e2e suite: `.venv/bin/python -m pytest tests/e2e/ -q` (needs a Godot 4.7.x
+  binary; set CONTINUITYLAB_GODOT_BIN or rely on the default path).
+- The lead integrates/commits; godot-game commits nothing.
 
 ## Verified vs unfinished
 
-**Verified:** M1 stdin/stdout recipe; M2 game project (UI + adapter modes run clean);
-M3 adapter protocol (all methods + gameplay sequence + failure cases); M4 three snapshots
-materialise + real code differences (v1.1 scan regression confirmed by execution).
-**Unfinished:** M5 (fixture capture), M6 (e2e tests), demo-project config.
+**Verified (all milestones):** M1 stdin/stdout recipe; M2 game project (UI + adapter modes
+run clean); M3 adapter protocol (all methods + gameplay sequence + failure cases); M4 three
+snapshots materialise + real code differences (v1.1 scan regression confirmed by execution);
+M5 fixtures captured through real gameplay + migration behaviour verified end-to-end;
+M6 e2e suite 12/12 passing against real Godot builds (conformance, migration, compatibility
+scenario regression/pass).
+**Unfinished:** none on task-1. (Optional follow-ups, not required: richer UI-mode visuals;
+a CLI-driven demo run once the lead's CLI stabilises.)

@@ -46,6 +46,16 @@ React dashboard, hardening, and release prep.
 - [x] Session bootstrap refactored into reusable `RunOrchestrator.bootstrap_pair`
   (shared by run pipeline and explorer; failure-safe session cleanup); `run_scenario`
   gained a `persist` flag so minimisation candidate runs stay out of the run store.
+- [x] **Godot demo game + reference adapter integrated (subagent `godot-game`, task-1 COMPLETE).**
+  Verified independently: `tests/e2e/` **12 passed** against real materialised Godot 4.7.2
+  builds via the engine's ProcessAdapter + RunOrchestrator. `game/` = Echoes of Outpost 7
+  (v1.2, schema 3); `game/history/v1.0` (schema 1) + `v1.1` (schema 2, TWO real regressions:
+  scan never unlocked on restore_power; migration erases ren.dialogue flags); v1.2 fixes both.
+  `scripts/materialise_versions.sh` + `scripts/capture_fixtures.py`; fixtures in
+  `examples/demo-project/fixtures/` (sha256 manifest); `examples/demo-project/continuitylab.json`.
+  Full handoff: `docs/handoffs/godot-game.md` (M1 stdin/stdout recipe, M2–M6 evidence).
+  NOTE: game/scripts/fixtures first landed in engine commits via `git add -A` (parallel
+  subagent); e2e test + demo config + handoff committed in the integration commit.
 
 ## Modified files
 
@@ -76,9 +86,9 @@ plus the pending exploration commit. Key new files this increment:
 
 ```
 .venv/bin/python -m pytest tests/ -q
-116 passed in 5.24s
+128 passed in 5.48s
 ```
-(11 API, 13 CLI, 9 exploration, 4 minimisation, 9 pipeline, 15 museum, 55 unit.)
+(11 API, 13 CLI, 9 exploration, 4 minimisation, 9 pipeline, 15 museum, 55 unit, **12 Godot e2e**.)
 
 ## Unresolved issues
 
@@ -91,12 +101,12 @@ plus the pending exploration commit. Key new files this increment:
 
 ## Exact next steps
 
-1. Integrate `godot-game` subagent output when complete (review handoff, run e2e, commit).
-2. React/TS dashboard (overview, versions, museum, scenarios, contract editor, live
-   exploration, regression inspector, diff viewer, reports, settings) on the real API.
-3. Hardening: malformed-input/cancellation/crash-recovery tests, defect injection,
+1. Finish + verify the React/TS dashboard (overview, runs, run detail/regression
+   inspector, state diff, Save Museum, scenarios, contract editor, live exploration,
+   versions, settings) on the real API; build to dashboard/dist; confirm `serve` renders it.
+2. Hardening: malformed-input/cancellation/crash-recovery tests, defect injection,
    security review.
-4. Release prep: CI workflows + release gate, install instructions, final acceptance.
+3. Release prep: CI workflows + release gate, install instructions, final acceptance.
 
 ## Verified vs unfinished
 
@@ -111,6 +121,10 @@ plus the pending exploration commit. Key new files this increment:
   honest outcomes, non-reproducibility detection.
 - ddmin minimisation: local-minimum reduction, dependency-aware invalid-skip, honest
   labelling, report integration.
+- **Godot demo game + adapter (verified by lead):** 12 e2e tests pass against real
+  Godot 4.7.2 builds — protocol conformance ×3 versions, §6 observation shape, migration
+  (v1.1 drops ren.flags / v1.2 preserves), compatibility scenario (v1.0→v1.1 = regression,
+  v1.0→v1.2 = pass) under an abilities-never-lost contract.
 
-**Unfinished:** Godot game + adapter integration (subagent running),
-dashboard, hardening/defect-injection tests, e2e real-game tests, release prep.
+**Unfinished:** dashboard (React/TS views in progress), hardening/defect-injection tests,
+release prep. Godot task-1 is complete and integrated.

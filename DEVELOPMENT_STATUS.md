@@ -1,6 +1,6 @@
 # DEVELOPMENT_STATUS.md — Live project status
 
-**Last updated:** 2026-12-10T14:10+05:30 (Milestones 2–3 engine complete; API layer landed)
+**Last updated:** 2026-12-10T14:55+05:30 (Milestones 2–4 engine + Godot demo verified; dashboard in progress)
 **Updated by:** orchestrator at every verified increment.
 
 Legend: ✅ verified complete · 🚧 in progress · ⏳ pending · ❓ uncertain/needs evidence
@@ -46,15 +46,20 @@ Legend: ✅ verified complete · 🚧 in progress · ⏳ pending · ❓ uncertai
 
 ## Milestone 4 — Godot integration and demonstration game
 
-| Item | Status |
-|---|---|
-| Adapter protocol spec (docs/ADAPTER_PROTOCOL.md) | ⏳ |
-| Engine-side process supervision | 🚧 (adapters/process.py written) |
-| Godot reference adapter addon | ⏳ |
-| Echoes of Outpost 7 gameplay systems | ⏳ |
-| Three versions (1.0/1.1/1.2) as git tags + materialisation script | ⏳ |
-| Historical saves captured through gameplay | ⏳ |
-| Real-game e2e tests | ⏳ |
+| Item | Status | Evidence |
+|---|---|---|
+| Adapter protocol spec (docs/ADAPTER_PROTOCOL.md) | ✅ | commit 22c300a |
+| Engine-side process supervision | ✅ | adapters/process.py; exercised by 12 e2e tests |
+| Godot reference adapter (cl_protocol:1, stdio NDJSON) | ✅ | game/adapter/{cl_adapter,canonical_hash}.gd + main.gd loop; hello/health/load_save/migrate_save/enumerate_actions/observe_state/execute_action/checkpoint/restore_checkpoint/terminate |
+| Echoes of Outpost 7 gameplay systems | ✅ | game/services/{game_state,save_system}.gd; quests/inventory/abilities/5 regions/NPC Ren/energy; 10 semantic actions; UI + adapter modes share GameState |
+| Three versions (1.0/1.1/1.2) as directory snapshots + materialisation | ✅ | game/history/v1.0 (schema 1), v1.1 (schema 2, TWO real regressions), game/=v1.2 (schema 3, fixed); scripts/materialise_versions.sh → build/game-v1.x |
+| Historical saves captured through gameplay | ✅ | scripts/capture_fixtures.py → examples/demo-project/fixtures/ (3× v1.0 schema-1 + 1× v1.1 schema-2 + manifest.json sha256) |
+| Real-game e2e tests | ✅ | tests/e2e/test_godot_adapter.py; **12 passed** (conformance ×3, observe §6, enumerate, execute+failure, save/load round-trip, terminate, migration drops/preserves flags, compatibility v1.1=regression / v1.2=pass) via real ProcessAdapter + RunOrchestrator |
+| Demo project config | ✅ | examples/demo-project/continuitylab.json (registers outpost-1.0/1.1/1.2) + README.md |
+
+**v1.1 regressions (real code, verified by execution):** (1) `restore_power` completes q_reactor but never unlocks `scan`; (2) schema 1→2 migration erases `npc.dialogue.ren.flags`. v1.2 repairs both. Detectable via an `abilities-never-lost` set_compare contract.
+
+**Integration note:** the game/scripts/fixtures files first landed in engine milestone commits (c5c0f7e/759c092/f13a911) because the Godot subagent worked in parallel and the lead used `git add -A`; the final e2e test + demo config + handoff are committed separately here. History is functional but not perfectly split per-component.
 
 ## Milestone 5 — Dashboard
 

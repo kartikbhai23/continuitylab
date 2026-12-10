@@ -1,0 +1,71 @@
+{
+  "schema": "cl-project/1",
+  "project_id": "outpost-7-demo",
+  "name": "Echoes of Outpost 7 — compatibility demo",
+  "data_dir": "data",
+  "versions": [
+    {
+      "version_id": "outpost-1.0",
+      "game_id": "echoes-of-outpost-7",
+      "label": "v1.0.0 — baseline (save schema 1)",
+      "adapter": "godot",
+      "launch": {
+        "command": [
+          "{godot_bin}",
+          "--headless",
+          "--no-header",
+          "--path",
+          "{project_dir}/../../build/game-v1.0",
+          "--",
+          "--adapter"
+        ],
+        "env": {}
+      },
+      "metadata": {
+        "game_id": "echoes-of-outpost-7"
+      }
+    },
+    {
+      "version_id": "outpost-1.1",
+      "game_id": "echoes-of-outpost-7",
+      "label": "v1.1.0 — comms update (save schema 2, carries two regressions)",
+      "adapter": "godot",
+      "launch": {
+        "command": [
+          "{godot_bin}",
+          "--headless",
+          "--no-header",
+          "--path",
+          "{project_dir}/../../build/game-v1.1",
+          "--",
+          "--adapter"
+        ],
+        "env": {}
+      },
+      "metadata": {
+        "game_id": "echoes-of-outpost-7"
+      }
+    },
+    {
+      "version_id": "outpost-1.2",
+      "game_id": "echoes-of-outpost-7",
+      "label": "v1.2.0 — compatibility fix (save schema 3)",
+      "adapter": "godot",
+      "launch": {
+        "command": [
+          "{godot_bin}",
+          "--headless",
+          "--no-header",
+          "--path",
+          "{project_dir}/../../build/game-v1.2",
+          "--",
+          "--adapter"
+        ],
+        "env": {}
+      },
+      "metadata": {
+        "game_id": "echoes-of-outpost-7"
+      }
+    }
+  ]
+}
