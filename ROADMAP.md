@@ -62,3 +62,17 @@
 - Automatic game understanding without integration work.
 - Cloud/multiplayer analysis, telemetry, external AI services.
 - Windows-specific installer polish (design is cross-platform-conscious; CI covers Linux).
+## Internal maintenance backlog (maintainer-executed)
+
+Per the autonomous-maintenance policy, these tasks are executed by maintainer
+agents and tracked here and in DEVELOPMENT_STATUS.md; they are not recruited
+through GitHub labels. Public records: issues #1–#4 (recruitment labels
+removed; kept open as suggestion records). Issue-resolution report:
+`docs/ISSUE_RESOLUTION_0.1.1.md`.
+
+- [ ] #1 — Worked examples for all six contract rule kinds in
+      `docs/BEHAVIOUR_CONTRACTS.md`.
+- [ ] #2 — Surface waiver approver, timestamp and reason on the dashboard run
+      detail (currently only the waiver id is shown).
+- [ ] #3 — Integration tests for gate behaviour with waived violations.
+- [ ] #4 — Example project demonstrating the waiver approval workflow.

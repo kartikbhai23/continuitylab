@@ -3,6 +3,20 @@
 **Last updated:** 2026-12-10T20:40+05:30 (v0.1.1-alpha corrective release prepared: version consistency, README/docs corrections, clean-environment artifact CI, mandatory Godot+browser release-candidate checks, both gate outcomes, SHA256SUMS, Godot integration tutorial; publication pending owner approval; see `docs/handoffs/v0.1.1-release.md`)
 **Updated by:** orchestrator at every verified increment.
 
+## Internal maintenance backlog (maintainer-executed)
+
+Per the autonomous-maintenance policy these tasks are executed by maintainer
+agents (tracked in ROADMAP.md; public records: issues #1–#4, recruitment
+labels removed). Issue reconciliation for the v0.1.1 cycle:
+`docs/ISSUE_RESOLUTION_0.1.1.md`.
+
+- ⏳ #1 — Worked examples for all six contract rule kinds (docs).
+- ⏳ #2 — Waiver approver/timestamp/reason on dashboard run detail.
+- ⏳ #3 — Integration tests for gate behaviour with waived violations.
+- ⏳ #4 — Example project for the waiver approval workflow.
+- ✅ #5 — Standing community-feedback channel (open by design; volunteer
+  interest on #2 acknowledged with a voluntary-contribution invitation).
+
 ## Corrective release v0.1.1-alpha (prepared, pending owner approval to publish)
 
 External review items and disposition:

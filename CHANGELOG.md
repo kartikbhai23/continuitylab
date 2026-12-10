@@ -31,6 +31,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `docs/RELEASE_PROCESS.md`: version consistency checklist, explicit no-PyPI
   policy, and a release-cut procedure including clean-environment verification
   and SHA256SUMS.
+- Maintenance policy: internal development tasks are tracked in ROADMAP.md and
+  DEVELOPMENT_STATUS.md and executed by maintainer agents; recruitment labels
+  removed from maintainer-created issues #1–#4 (kept open as suggestion
+  records); issue reconciliation reported in `docs/ISSUE_RESOLUTION_0.1.1.md`.
 
 ### Fixed
 - Fresh-clone installation: `dashboard/dist` is now a committed build artifact
