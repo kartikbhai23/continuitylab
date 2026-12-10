@@ -1,6 +1,6 @@
 # DEVELOPMENT_STATUS.md — Live project status
 
-**Last updated:** 2026-12-10T20:40+05:30 (v0.1.1-alpha corrective release prepared: version consistency, README/docs corrections, clean-environment artifact CI, mandatory Godot+browser release-candidate checks, both gate outcomes, SHA256SUMS, Godot integration tutorial; publication pending owner approval; see `docs/handoffs/v0.1.1-release.md`)
+**Last updated:** 2026-12-10T21:20+05:30 (v0.1.1-alpha PUBLISHED with owner approval: release https://github.com/kaykriz/continuitylab/releases/tag/v0.1.1-alpha with wheel+sdist+SHA256SUMS; CI, Release Gate and mandatory Release Candidate workflows green on revision 13e1257; published wheel hash matches local build; see `docs/handoffs/v0.1.1-release.md`)
 **Updated by:** orchestrator at every verified increment.
 
 ## Internal maintenance backlog (maintainer-executed)
@@ -17,7 +17,7 @@ labels removed). Issue reconciliation for the v0.1.1 cycle:
 - ✅ #5 — Standing community-feedback channel (open by design; volunteer
   interest on #2 acknowledged with a voluntary-contribution invitation).
 
-## Corrective release v0.1.1-alpha (prepared, pending owner approval to publish)
+## Corrective release v0.1.1-alpha (published 2026-12-10 with owner approval)
 
 External review items and disposition:
 
