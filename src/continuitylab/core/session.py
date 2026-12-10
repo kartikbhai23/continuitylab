@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import shutil
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
@@ -37,6 +38,18 @@ from ..core.models import (
 from ..museum.fixtures import FixtureStore
 
 AdapterClientFactory = Callable[[VersionRef, Path], AdapterClient]
+
+
+@dataclass
+class SessionPair:
+    """A bootstrapped baseline+candidate session pair ready for action."""
+
+    baseline: GameSession
+    candidate: GameSession
+    baseline_fixture_copy: Path
+    candidate_fixture_copy: Path  # may be the migrated copy
+    set_paths: tuple[str, ...]
+    fixture: dict[str, Any]
 
 
 class GameSession:
@@ -203,40 +216,12 @@ class RunOrchestrator:
         baseline_session: GameSession | None = None
         candidate_session: GameSession | None = None
         try:
-            baseline_session = self._start_session(
-                baseline_version, session_root / "baseline", record, "baseline", on_event
-            )
-            candidate_session = self._start_session(
-                candidate_version, session_root / "candidate", record, "candidate", on_event
-            )
-
-            # Load fixtures (hash-verified copies inside session dirs).
-            baseline_fixture_copy = self.fixtures.copy_to(
-                scenario.fixture_id, session_root / "baseline", "save_input.bin"
-            )
-            candidate_fixture_copy = self.fixtures.copy_to(
-                scenario.fixture_id, session_root / "candidate", "save_input.bin"
-            )
-
-            baseline_session.load_save(baseline_fixture_copy)
-            _emit(on_event, "baseline_loaded", {"version": baseline_version.version_id})
-
-            # Candidate: migrate if schema versions differ, then load.
-            fixture_schema = fixture.get("schema_version", "")
-            candidate_schema = candidate_session.hello.save_schema_version
-            migrated_path = candidate_fixture_copy
-            if fixture_schema and candidate_schema and fixture_schema != candidate_schema:
-                migrated_path = session_root / "candidate" / "save_migrated.bin"
-                migration = candidate_session.migrate_save(
-                    candidate_fixture_copy, fixture_schema, candidate_schema, migrated_path
-                )
-                record.reproducibility["migration"] = migration
-                _emit(on_event, "candidate_migrated", {"version": candidate_version.version_id})
-            candidate_session.load_save(migrated_path)
-            _emit(on_event, "candidate_loaded", {"version": candidate_version.version_id})
+            pair = self.bootstrap_pair(scenario, session_root, on_event, record)
+            baseline_session = pair.baseline
+            candidate_session = pair.candidate
 
             # Execute the action sequence on both sides.
-            set_paths = candidate_session.profile.set_path_patterns()
+            set_paths = pair.set_paths
             contract_fired_at: dict[int, str] = {}
             for i, action in enumerate(scenario.actions):
                 step = self._run_step(
@@ -368,7 +353,7 @@ class RunOrchestrator:
         self,
         version: VersionRef,
         workdir: Path,
-        record: RunRecord,
+        record: RunRecord | None,
         side: str,
         on_event,
     ) -> GameSession:
@@ -391,13 +376,91 @@ class RunOrchestrator:
             "capabilities": hello.capabilities,
             "protocol_version": hello.protocol_version,
         }
-        if side == "baseline":
-            record.baseline_hello = hello_payload
-            record.baseline_profile = profile.model_dump(by_alias=True)
-        else:
-            record.candidate_hello = hello_payload
-            record.candidate_profile = profile.model_dump(by_alias=True)
+        if record is not None:
+            if side == "baseline":
+                record.baseline_hello = hello_payload
+                record.baseline_profile = profile.model_dump(by_alias=True)
+            else:
+                record.candidate_hello = hello_payload
+                record.candidate_profile = profile.model_dump(by_alias=True)
         return GameSession(version, adapter, profile, hello, workdir)
+
+    def bootstrap_pair(
+        self,
+        scenario: Scenario,
+        session_root: Path,
+        on_event,
+        record: RunRecord | None = None,
+    ) -> SessionPair:
+        """Start both sessions, copy the fixture, load (and migrate) it.
+
+        Shared by :meth:`run_scenario` and the bounded explorer so the
+        load/migrate semantics stay in one place.
+        """
+        project = self.project
+        fixture = self.fixtures.get(scenario.fixture_id)
+        if fixture is None:
+            raise SessionError(f"scenario references unknown fixture: {scenario.fixture_id}")
+        baseline_version = project.get_version(scenario.baseline_version_id)
+        candidate_version = project.get_version(scenario.candidate_version_id)
+        if baseline_version is None:
+            raise SessionError(f"unknown baseline version: {scenario.baseline_version_id}")
+        if candidate_version is None:
+            raise SessionError(f"unknown candidate version: {scenario.candidate_version_id}")
+
+        if session_root.exists():
+            shutil.rmtree(session_root)
+        session_root.mkdir(parents=True, exist_ok=True)
+
+        started: list[GameSession] = []
+        try:
+            baseline_session = self._start_session(
+                baseline_version, session_root / "baseline", record, "baseline", on_event
+            )
+            started.append(baseline_session)
+            candidate_session = self._start_session(
+                candidate_version, session_root / "candidate", record, "candidate", on_event
+            )
+            started.append(candidate_session)
+
+            baseline_fixture_copy = self.fixtures.copy_to(
+                scenario.fixture_id, session_root / "baseline", "save_input.bin"
+            )
+            candidate_fixture_copy = self.fixtures.copy_to(
+                scenario.fixture_id, session_root / "candidate", "save_input.bin"
+            )
+
+            baseline_session.load_save(baseline_fixture_copy)
+            _emit(on_event, "baseline_loaded", {"version": baseline_version.version_id})
+
+            # Candidate: migrate if schema versions differ, then load.
+            fixture_schema = fixture.get("schema_version", "")
+            candidate_schema = candidate_session.hello.save_schema_version
+            migrated_path = candidate_fixture_copy
+            if fixture_schema and candidate_schema and fixture_schema != candidate_schema:
+                migrated_path = session_root / "candidate" / "save_migrated.bin"
+                migration = candidate_session.migrate_save(
+                    candidate_fixture_copy, fixture_schema, candidate_schema, migrated_path
+                )
+                if record is not None:
+                    record.reproducibility["migration"] = migration
+                _emit(on_event, "candidate_migrated", {"version": candidate_version.version_id})
+            candidate_session.load_save(migrated_path)
+            _emit(on_event, "candidate_loaded", {"version": candidate_version.version_id})
+        except Exception:
+            for session in started:
+                session.close()
+            raise
+
+        set_paths = candidate_session.profile.set_path_patterns()
+        return SessionPair(
+            baseline=baseline_session,
+            candidate=candidate_session,
+            baseline_fixture_copy=baseline_fixture_copy,
+            candidate_fixture_copy=migrated_path,
+            set_paths=set_paths,
+            fixture=fixture,
+        )
 
     def _run_step(
         self,

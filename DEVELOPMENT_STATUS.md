@@ -1,6 +1,6 @@
 # DEVELOPMENT_STATUS.md — Live project status
 
-**Last updated:** 2026-12-10T13:20+05:30 (Milestone 2 in progress)
+**Last updated:** 2026-12-10T14:10+05:30 (Milestones 2–3 engine complete; API layer landed)
 **Updated by:** orchestrator at every verified increment.
 
 Legend: ✅ verified complete · 🚧 in progress · ⏳ pending · ❓ uncertain/needs evidence
@@ -29,17 +29,20 @@ Legend: ✅ verified complete · 🚧 in progress · ⏳ pending · ❓ uncertai
 | Adapter protocol (envelope, validators) + process supervision + mock adapter | ✅ | adapters/{protocol,process,base}.py; mock adapter exercised by pipeline tests |
 | Project config + services layer | ✅ | config.py + services.py; used by all integration tests |
 | Run orchestration + reproducibility metadata | ✅ | core/session.py; 9 pipeline integration tests (pass/regression/waived/inconclusive, persistence, fixture immutability) |
-| Report generation | ⏳ | next |
-| Unit + integration tests (mock adapter) | ✅ | 79 tests passing (commit 7712438) |
+| Report generation (markdown/JSON/self-contained HTML) | ✅ | reports/generator.py; commit 2225b5b |
+| Reproduction bundle export/inspect/extract | ✅ | reports/bundle.py (zip-slip-safe) |
+| Full CLI (init/version/fixture/validate/run/gate/report/bundle/explore/serve) | ✅ | cli/main.py; stable exit codes; 11 CLI integration tests |
+| Unit + integration tests (mock adapter) | ✅ | **109 tests passing** (commit pending) |
 
 ## Milestone 3 — Exploration and minimisation
 
-| Item | Status |
-|---|---|
-| Bounded explorer (seeds, limits, dedup, honest outcomes) | ⏳ |
-| Reachability goals | ⏳ |
-| ddmin-style minimisation with fresh-run validation | ⏳ |
-| Reproduction bundle export/import | ⏳ |
+| Item | Status | Evidence |
+|---|---|---|
+| Bounded explorer (BFS, seeds, limits, state-pair dedup, honest outcomes) | ✅ | exploration/explorer.py; 9 integration tests (regression discovery, determinism, max_depth/max_states/timeout, non-reproducibility) |
+| Reachability goals | ✅ (as contracts) | Expressed as `value_compare` contracts over state paths; evaluated like any rule (docs/BEHAVIOUR_CONTRACTS.md) |
+| Exploration CLI + API job | ✅ | `continuitylab explore`; `POST /api/explore`; exit codes 0/1/3/4 |
+| ddmin-style minimisation with fresh-run validation | ⏳ | next |
+| Reproduction bundle export/import | 🚧 | bundle export exists; minimised-reproduction storage pending |
 
 ## Milestone 4 — Godot integration and demonstration game
 
@@ -55,11 +58,11 @@ Legend: ✅ verified complete · 🚧 in progress · ⏳ pending · ❓ uncertai
 
 ## Milestone 5 — Dashboard
 
-| Item | Status |
-|---|---|
-| FastAPI routes + jobs + websocket progress | ⏳ |
-| React/TS dashboard views | ⏳ |
-| Accessibility + empty states + error handling | ⏳ |
+| Item | Status | Evidence |
+|---|---|---|
+| FastAPI routes + jobs + websocket progress | ✅ | api/{app,routes,jobs}.py; thread-safe Database; 11 API integration tests; `serve` CLI |
+| React/TS dashboard views | ⏳ | next |
+| Accessibility + empty states + error handling | ⏳ | |
 
 ## Milestone 6 — Hardening and verification
 

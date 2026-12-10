@@ -570,6 +570,65 @@ def start_gate() -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
+# exploration
+# ---------------------------------------------------------------------------
+
+
+class ExploreRequest(StrictModel):
+    scenario_id: str
+    keep_workdir: bool = False
+
+
+@router.post("/explore", status_code=202)
+def start_explore(body: ExploreRequest) -> dict[str, Any]:
+    """Submit a bounded exploration as a job."""
+    services = _services()
+    jobs = _jobs()
+
+    scenario_path = None
+    for path in _list_scenario_files(services):
+        try:
+            scenario = Scenario.model_validate(_read_json(path))
+            if scenario.scenario_id == body.scenario_id:
+                scenario_path = path
+                break
+        except Exception:
+            continue
+    if scenario_path is None:
+        raise HTTPException(status_code=404, detail=f"unknown scenario: {body.scenario_id}")
+
+    scenario = Scenario.model_validate(_read_json(scenario_path))
+    contracts = []
+    for ref in scenario.contracts:
+        cpath = Path(ref)
+        if not cpath.is_absolute():
+            cpath = services.project.contracts_dir / ref
+        if not cpath.is_file():
+            raise HTTPException(status_code=404, detail=f"contract not found: {ref}")
+        try:
+            contracts.append(load_contract_file(_read_json(cpath)))
+        except ContinuityLabError as exc:
+            raise _http_error(exc)
+
+    run_id = services.new_run_id()
+
+    def _work(job: Job) -> dict[str, Any]:
+        from ..exploration import BoundedExplorer
+
+        explorer = BoundedExplorer(
+            services.orchestrator,
+            on_event=lambda event, data: jobs.emit(job, event, data),
+        )
+        result = explorer.explore(
+            scenario, contracts, run_id=run_id, keep_workdir=body.keep_workdir
+        )
+        return {"run_id": run_id, **result.to_dict()}
+
+    job = jobs.submit("explore", _work, {"scenario_id": body.scenario_id, "run_id": run_id})
+    return {"job_id": job.job_id, "run_id": run_id}
+
+
+# ---------------------------------------------------------------------------
 # reports / bundles
 # ---------------------------------------------------------------------------
 

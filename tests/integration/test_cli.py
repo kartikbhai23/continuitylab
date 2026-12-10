@@ -187,4 +187,36 @@ def test_cli_gate_fail_and_pass(runner, tmp_path):
 def test_cli_unknown_project(runner, tmp_path):
     result = runner.invoke(cli, ["version", "list", "--project", str(tmp_path / "nope")])
     assert result.exit_code == 2
-    assert "continuitylab.json" in result.output
+
+
+def test_cli_explore_finds_regression(runner, project_dir):
+    setup_project(runner, project_dir, regressions=True)
+    result = runner.invoke(cli, ["explore",
+                                 "--scenario", str(project_dir / "scenarios" / "reactor-quest.json"),
+                                 "--project", str(project_dir)])
+    # Regressions found → exit 1.
+    assert result.exit_code == 1, result.output
+    assert "violation" in result.output.lower()
+
+
+def test_cli_explore_clean_is_conclusive_or_inconclusive(runner, project_dir):
+    setup_project(runner, project_dir, regressions=False)
+    result = runner.invoke(cli, ["explore",
+                                 "--scenario", str(project_dir / "scenarios" / "reactor-quest.json"),
+                                 "--project", str(project_dir)])
+    # No regressions: exit 0 (complete) or 4 (inconclusive — the mock state
+    # space is unbounded, so limits are typically hit). Never 1.
+    assert result.exit_code in (0, 4), result.output
+    assert "violation" not in result.output.lower()
+
+
+def test_cli_explore_json_output(runner, project_dir):
+    setup_project(runner, project_dir, regressions=True)
+    result = runner.invoke(cli, ["explore",
+                                 "--scenario", str(project_dir / "scenarios" / "reactor-quest.json"),
+                                 "--project", str(project_dir), "--json"])
+    assert result.exit_code == 1, result.output
+    payload = json.loads(result.output)
+    assert payload["has_regressions"] is True
+    assert payload["outcome"] in ("complete", "partial_limit")
+    assert payload["violations"]

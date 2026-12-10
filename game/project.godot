@@ -1,0 +1,23 @@
+; Engine configuration file.
+; Echoes of Outpost 7 — demo game + cl_protocol:1 reference adapter.
+;
+; Adapter (headless) launch:
+;   godot --headless --no-header --path <this dir> -- --adapter
+; (see docs/handoffs/godot-game.md, "M1 results"). UI mode: run normally.
+
+config_version=5
+
+[application]
+
+config/name="Echoes of Outpost 7"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.7")
+
+[autoload]
+
+GameState="*res://services/game_state.gd"
+SaveSystem="*res://services/save_system.gd"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"

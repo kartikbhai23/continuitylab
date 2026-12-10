@@ -501,6 +501,98 @@ def gate(project: Path, as_json: bool) -> None:
 
 
 # ---------------------------------------------------------------------------
+# explore
+# ---------------------------------------------------------------------------
+
+
+@cli.command()
+@click.option("--scenario", "scenario_file", required=True,
+              type=click.Path(exists=True, path_type=Path), help="Scenario JSON file.")
+@click.option("--contract", "contract_files", multiple=True,
+              type=click.Path(exists=True, path_type=Path),
+              help="Contract file (repeatable). Defaults to the scenario's contract references.")
+@click.option("--project", type=click.Path(path_type=Path), default=Path("."))
+@click.option("--keep-workdir", is_flag=True, help="Retain the session working directory.")
+@click.option("--json", "as_json", is_flag=True, help="Emit the exploration result as JSON.")
+def explore(scenario_file: Path, contract_files: tuple, project: Path, keep_workdir: bool,
+            as_json: bool) -> None:
+    """Run bounded exploration over a scenario's action space.
+
+    Exit codes: 0 = complete with no regressions, 1 = regressions found,
+    2 = usage/validation error, 3 = execution error, 4 = inconclusive
+    (a limit, timeout or non-reproducibility stopped exploration short of
+    completion — absence of findings is NOT proof of absence of regressions).
+    """
+    from ..exploration import BoundedExplorer
+
+    services = _load_services(project)
+    try:
+        scenario = Scenario.model_validate(_read_json_file(scenario_file))
+    except Exception as exc:
+        _fail(f"invalid scenario {scenario_file}: {exc}")
+        raise
+
+    contracts = []
+    try:
+        if contract_files:
+            for path in contract_files:
+                contracts.append(load_contract_file(_read_json_file(path)))
+        else:
+            for ref in scenario.contracts:
+                path = Path(ref)
+                if not path.is_absolute():
+                    path = project / "contracts" / ref
+                if not path.is_file():
+                    _fail(f"contract not found: {ref}")
+                contracts.append(load_contract_file(_read_json_file(path)))
+    except ContinuityLabError as exc:
+        _fail(str(exc))
+        raise
+
+    explorer = BoundedExplorer(services.orchestrator)
+    result = explorer.explore(
+        scenario, contracts, run_id=services.new_run_id(), keep_workdir=keep_workdir
+    )
+
+    if as_json:
+        click.echo(json.dumps(result.to_dict(), indent=2))
+    else:
+        _print_exploration_summary(result)
+
+    if result.outcome == "failed":
+        code = 3
+    elif result.has_regressions:
+        code = 1
+    elif not result.is_conclusive:
+        code = 4
+    else:
+        code = 0
+    services.close()
+    sys.exit(code)
+
+
+def _print_exploration_summary(result) -> None:
+    colors = {"complete": "green", "partial_limit": "yellow", "partial_timeout": "yellow",
+              "failed": "red", "non_reproducible": "red"}
+    click.secho(f"\nexploration: {result.outcome}", fg=colors.get(result.outcome, "white"), bold=True)
+    click.echo(f"states explored: {result.states_explored} (max depth {result.max_depth_reached})")
+    click.echo(f"duration: {result.duration_seconds:.2f}s, seed: {result.seed}")
+    if result.error:
+        click.echo(f"note: {result.error}")
+    if result.violations:
+        click.secho(f"violations: {len(result.violations)}", fg="red")
+        for v in result.violations[:10]:
+            seq = " → ".join(a["action_id"] for a in v.sequence)
+            click.echo(f"  [{v.contract_id}/{v.rule_id}] after: {seq}")
+    if result.execution_divergences:
+        click.secho(f"execution divergences: {len(result.execution_divergences)}", fg="yellow")
+    if not result.is_conclusive:
+        click.secho(
+            "WARNING: exploration did not complete; absence of findings is not "
+            "proof of absence of regressions.", fg="yellow")
+
+
+# ---------------------------------------------------------------------------
 # serve
 # ---------------------------------------------------------------------------
 

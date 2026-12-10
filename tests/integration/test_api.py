@@ -159,6 +159,18 @@ def test_run_unknown_scenario(client):
     assert resp.status_code == 404
 
 
+def test_explore_job_end_to_end(client):
+    resp = client.post("/api/explore", json={"scenario_id": "reactor-quest"})
+    assert resp.status_code == 202
+    job_id = resp.json()["job_id"]
+    job = _wait_for_job(client, job_id)
+    assert job["status"] == "succeeded", job.get("error")
+    result = job["result"]
+    assert result["outcome"] in ("complete", "partial_limit")
+    assert result["has_regressions"] is True  # candidate has mock regressions
+    assert result["states_explored"] > 0
+
+
 def test_fixture_import_via_api(client, tmp_path):
     save2 = tmp_path / "save2.bin"
     save2.write_bytes(b"SECOND-SAVE")

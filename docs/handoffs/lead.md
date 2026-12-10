@@ -1,14 +1,15 @@
 # Handoff record: lead (principal architect / orchestrator)
 
 **Owner:** lead
-**Updated:** 2026-12-10T13:08+05:30
+**Updated:** 2026-12-10T14:10+05:30
 **Status:** in progress
 
 ## Current objective
 
-Milestone 1→2: build the core compatibility engine (canonicalisation, comparison,
-contracts, museum, adapter protocol, session orchestration, reports), then Godot
-integration + demo game, dashboard, hardening, release prep.
+Milestones 2–3 engine complete (core, museum, adapters, contracts, reports, CLI,
+API, bounded exploration). Next: ddmin-style minimisation, then integrate the
+Godot demo game + reference adapter (subagent `godot-game` running), then the
+React dashboard, hardening, and release prep.
 
 ## Completed work
 
@@ -18,70 +19,92 @@ integration + demo game, dashboard, hardening, release prep.
 - [x] Foundational docs: README, PROJECT_CHARTER, ARCHITECTURE, ROADMAP, AGENTS.md
   (incl. mandatory handoff policy), SECURITY, CONTRIBUTING, CHANGELOG, LICENSE (MIT),
   DEVELOPMENT_STATUS.md, ADRs 0001–0006.
-- [x] Core engine modules written + unit-tested (53 tests passing):
-  - `core/errors.py` (error hierarchy + exit codes)
-  - `core/canonical.py` (canonicalisation, state hashing, set paths)
-  - `core/paths.py` (wildcard path resolution)
-  - `core/comparison.py` (diff trees, first divergence)
-  - `core/models.py` (Observation, GameProfile, VersionRef, Scenario, RunRecord…)
-  - `contracts/predicates.py` (pattern matcher with capture variables, conjunction semantics)
-  - `contracts/schema.py` (cl-contract/1: 4 rule kinds + waivers)
-  - `contracts/evaluation.py` (closed evaluator + waiver application)
-  - `museum/database.py` (SQLite metadata)
-  - `museum/fixtures.py` (write-once hash-verified fixture store)
-  - `museum/imports.py` (path traversal + zip-slip protection)
-  - `adapters/protocol.py` (cl_protocol/1 envelope + validators)
-  - `adapters/base.py` (AdapterClient interface + MockAdapter)
-- [x] CLI entry point verified (`continuitylab hello`).
+- [x] Core engine (commit `a1ccb52`, 53 tests): errors, canonicalisation, paths,
+  comparison + first divergence, models, contract predicates/schema/evaluator,
+  museum (database/fixtures/imports), adapter protocol + ProcessAdapter + MockAdapter.
+- [x] Run orchestration pipeline (commit `7712438`, 79 tests): load/migrate fixtures,
+  execute actions on both versions, contract evaluation, waivers, save/reload checks,
+  verdicts (pass/regression/waived/inconclusive/error), persistence, fixture immutability.
+- [x] Reports + full CLI (commit `2225b5b`, 87 tests): markdown/JSON/self-contained HTML
+  reports; reproduction bundles (zip-slip-safe); CLI init/version/fixture/validate/run/
+  gate/report/bundle with stable exit codes (0/1/2/3/4).
+- [x] Adapter protocol spec + contracts authoring guide (commit `22c300a`):
+  docs/ADAPTER_PROTOCOL.md (normative cl_protocol/1), docs/BEHAVIOUR_CONTRACTS.md.
+- [x] Local FastAPI API (commit `759c092`, 96 tests): project/versions/fixtures/
+  contracts/scenarios/runs/jobs/gate/reports/bundles routes; job manager (ThreadPool);
+  websocket progress; thread-safe Database (RLock); `serve` CLI (127.0.0.1).
+- [x] Bounded exploration engine (this increment, 109 tests): BFS over action space with
+  state-pair dedup, seeded deterministic tie-breaking, limits (max_depth/max_states/
+  max_actions_per_state/timeout), honest outcomes (complete/partial_limit/partial_timeout/
+  failed/non_reproducible), contract evaluation at each state, execution-divergence
+  capture; `continuitylab explore` CLI + `POST /api/explore` job.
+- [x] Session bootstrap refactored into reusable `RunOrchestrator.bootstrap_pair`
+  (shared by run pipeline and explorer; failure-safe session cleanup).
 
 ## Modified files
 
-See `git log` — commits `822e66c` (foundations) and `a1ccb52` (core engine).
+See `git log` — commits `822e66c`, `a1ccb52`, `7712438`, `2225b5b`, `22c300a`, `759c092`,
+plus the pending exploration commit. Key new files this increment:
+`src/continuitylab/exploration/explorer.py`, `src/continuitylab/api/{app,routes,jobs}.py`,
+`tests/integration/test_exploration.py`, `tests/integration/test_api.py`.
 
 ## Technical decisions
 
 - ADR-0001..0006 (in `docs/adr/`): Python core; stdio JSON-lines adapter transport;
   closed contract rule evaluator (no code execution); Godot 4 demo game; fixture
   immutability + session isolation; four-layer testing strategy.
-- Contract rule kinds: pattern_preservation (capture-variable patterns), value_compare
-  (cross/literal forms, concrete paths only), set_compare (concrete list paths),
-  numeric_delta (wildcard skeleton pairing + exclude_skeletons).
+- Contract rule kinds: pattern_preservation, value_compare, set_compare, numeric_delta.
+- **Reachability goals are expressed as contracts** (value_compare over state paths),
+  not a separate schema — reuses the closed evaluator (docs/BEHAVIOUR_CONTRACTS.md).
+- **Exploration replays prefixes** (load_save reset + re-execute) rather than relying on
+  checkpoint/restore, so it works with any protocol-conformant adapter; dedup keys on the
+  canonicalised (baseline_hash, candidate_hash) pair. Checkpoint-based optimisation is a
+  documented future path.
+- **Exploration honesty:** incomplete outcomes (partial_*/non_reproducible/failed) are
+  never presented as proof of absence of regressions; CLI exits 4 for inconclusive.
+- API state via module-level `set_app_state` (single-project local app); jobs in a
+  ThreadPoolExecutor(max_workers=2) with websocket broadcast.
 - uv cache must be redirected inside the workspace (`.uv-cache`) due to sandbox.
 
 ## Test results
 
 ```
-.venv/bin/python -m pytest tests/unit/ -q
-53 passed in 0.11s
+.venv/bin/python -m pytest tests/ -q
+109 passed in 4.66s
 ```
+(11 API, 11 CLI, 9 exploration, 9 pipeline, 15 museum, + unit tests.)
 
 ## Unresolved issues
 
-- Research subagent (agent-1) still running on docs/PRIOR_ART.md; must be briefed on
-  the handoff policy (docs/handoffs/research-prior-art.md).
-- Python 3.14 + all dev deps verified only for the installed set; re-verify on changes.
+- Godot subagent (`godot-game`) still running on task-1 (game/, adapter, versions,
+  fixtures, e2e). Must not be blocked on; integrate when it reports via handoff.
+- Python 3.14 + dev deps verified for the installed set; re-verify on changes.
 - Disk: 15 GB free — avoid large downloads (Playwright browsers optional).
+- Explorer replay is O(nodes × depth); acceptable at demo scale, optimise with
+  checkpoint/restore if real-game exploration gets slow.
 
 ## Exact next steps
 
-1. Write `reports/` (Markdown/JSON/HTML regression reports + export bundles).
-2. Write CLI commands (init/version/fixture/contract/run/gate) with stable exit codes.
-3. Write `docs/ADAPTER_PROTOCOL.md` + `docs/BEHAVIOUR_CONTRACTS.md`.
-4. Delegate Godot game + adapter to a subagent (brief includes handoff policy); review/integrate.
-5. FastAPI + dashboard; exploration + minimisation; hardening; release prep.
+1. **ddmin-style minimisation** (`minimisation/`): fresh-run validation, dependency-aware
+   (invalid candidates rejected, not passed), "locally minimised" labelling; store the
+   minimised reproduction with the run; wire into run records + reports.
+2. Integrate `godot-game` subagent output when complete (review handoff, run e2e, commit).
+3. React/TS dashboard (overview, versions, museum, scenarios, contract editor, live
+   exploration, regression inspector, diff viewer, reports, settings) on the real API.
+4. Hardening: malformed-input/cancellation/crash-recovery tests, defect injection,
+   security review.
+5. Release prep: CI workflows + release gate, install instructions, final acceptance.
 
 ## Verified vs unfinished
 
-**Verified (commit 7712438, 79 tests passing):**
-- Canonicalisation, paths, comparison, first divergence (incl. identical-failure semantics).
-- Contract schema (4 rule kinds), closed evaluator, waivers (scope + expiry).
-- Museum: write-once hash-verified fixtures, tamper detection, SQLite metadata,
-  zip-slip/traversal-safe imports.
-- Adapter protocol envelope + validators; supervised ProcessAdapter; MockAdapter
-  with save/reload + regression variants.
-- Project config (cl-project/1), services layer, run orchestration pipeline
-  (pass/regression/waived/inconclusive verdicts, persistence, fixture immutability).
-- Prior art: docs/PRIOR_ART.md complete (322 lines, verified sources).
+**Verified (109 tests passing):**
+- Core engine: canonicalisation, paths, comparison, first divergence, contracts
+  (4 rule kinds, waivers), museum (immutable fixtures, tamper detection, safe imports),
+  adapter protocol + ProcessAdapter + MockAdapter, run orchestration (all verdicts).
+- Reports (markdown/JSON/HTML) + bundles; full CLI with stable exit codes.
+- FastAPI API (all resource routes + jobs + websocket + gate + explore); `serve`.
+- Bounded exploration: regression discovery, deterministic seeding, limit enforcement,
+  honest outcomes, non-reproducibility detection.
 
-**Unfinished:** reports, CLI commands, protocol/contracts docs, Godot game +
-adapter, API, dashboard, exploration, minimisation, e2e tests.
+**Unfinished:** minimisation, Godot game + adapter integration (subagent running),
+dashboard, hardening/defect-injection tests, e2e real-game tests, release prep.
