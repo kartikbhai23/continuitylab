@@ -1,7 +1,32 @@
 # DEVELOPMENT_STATUS.md — Live project status
 
-**Last updated:** 2026-12-10T19:40+05:30 (published as public alpha: MIT-licensed public GitHub repository `kaykriz/continuitylab`, tag `v0.1.0-alpha` with wheel+sdist release assets; independent specialist review of the correction diff complete — APPROVE WITH COMMENTS, all comments resolved; see `RELEASE_AUDIT.md` §12.2 and §13)
+**Last updated:** 2026-12-10T20:40+05:30 (v0.1.1-alpha corrective release prepared: version consistency, README/docs corrections, clean-environment artifact CI, mandatory Godot+browser release-candidate checks, both gate outcomes, SHA256SUMS, Godot integration tutorial; publication pending owner approval; see `docs/handoffs/v0.1.1-release.md`)
 **Updated by:** orchestrator at every verified increment.
+
+## Corrective release v0.1.1-alpha (prepared, pending owner approval to publish)
+
+External review items and disposition:
+
+| # | Item | Status |
+|---|---|---|
+| 1 | Fresh-clone install fix in published release | ✅ fix committed (`7eaf52c`); included in v0.1.1 tag |
+| 2 | README quick start: venv activation + release-asset install | ✅ README rewritten |
+| 3 | Linux/Windows/macOS instructions, tested vs untested | ✅ platform support matrix (Linux tested; macOS/Windows untested, stated) |
+| 4 | Consistent version (metadata, CLI, tag, changelog, release docs) | ✅ pyproject + `__init__` 0.1.1; tag `v0.1.1-alpha`; CHANGELOG cut; RELEASE_PROCESS checklist |
+| 5 | CI badges + prominent release download link | ✅ README badges + download block |
+| 6 | CI installs/tests actual wheel + sdist in clean envs | ✅ ci.yml `artifacts` job |
+| 7 | Mandatory Godot + browser RC checks, pinned verified deps | ✅ release-candidate.yml (Godot 4.7.2 pinned+asserted; playwright 1.65.3; skip = fail) |
+| 8 | Both gate outcomes verified (regressed fails, corrected passes) | 🚧 `scripts/verify_gate_outcomes.sh` written; local run pending |
+| 9 | Fresh-clone install without local/untracked files | 🚧 clean-clone verification pending |
+| 10 | Godot integration tutorial | ✅ docs/TUTORIAL_GODOT_INTEGRATION.md |
+| 11 | PyPI-assuming docs corrected | ✅ RELEASE_PROCESS + README use release URLs; no-PyPI policy documented |
+| 12 | All README images/GIFs/doc links/download links verified | 🚧 link-check script pending |
+| 13 | SHA256SUMS with release downloads | ✅ scripts/make_sha256sums.sh; release procedure updated |
+| 14 | Licenses, notices, dependency security, privacy recheck | 🚧 recheck pending |
+
+Constraints honoured: architecture, MIT license, attribution and security
+corrections preserved; no new features, redesign or demo-game polish; v0.1.0-alpha
+tag untouched; publication only after checks pass and owner approval.
 
 Legend: ✅ verified complete · 🚧 in progress · ⏳ pending · ❓ uncertain/needs evidence
 

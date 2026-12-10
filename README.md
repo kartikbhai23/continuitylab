@@ -1,5 +1,15 @@
 # ContinuityLab
 
+[![CI](https://github.com/kaykriz/continuitylab/actions/workflows/ci.yml/badge.svg)](https://github.com/kaykriz/continuitylab/actions/workflows/ci.yml)
+[![Release Gate](https://github.com/kaykriz/continuitylab/actions/workflows/release-gate.yml/badge.svg)](https://github.com/kaykriz/continuitylab/actions/workflows/release-gate.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Release v0.1.1-alpha](https://img.shields.io/badge/release-v0.1.1--alpha-orange.svg)](https://github.com/kaykriz/continuitylab/releases/tag/v0.1.1-alpha)
+
+**⬇️ [Download v0.1.1-alpha](https://github.com/kaykriz/continuitylab/releases/tag/v0.1.1-alpha)** —
+[wheel](https://github.com/kaykriz/continuitylab/releases/download/v0.1.1-alpha/continuitylab-0.1.1-py3-none-any.whl) ·
+[sdist](https://github.com/kaykriz/continuitylab/releases/download/v0.1.1-alpha/continuitylab-0.1.1.tar.gz) ·
+[SHA256SUMS](https://github.com/kaykriz/continuitylab/releases/download/v0.1.1-alpha/SHA256SUMS.txt)
+
 **Local-first cross-version gameplay compatibility laboratory.**
 
 Game updates break player saves in ways that "the save loads fine" never tells you.
@@ -63,9 +73,28 @@ Everything runs locally. No telemetry. No external AI services. No accounts.
 
 ## Quick start
 
+**Option A — install the released wheel (no build needed):**
+
 ```bash
-# Requires Python 3.11+
-python -m venv .venv && .venv/bin/pip install -e ".[dev]"
+python -m venv .venv
+source .venv/bin/activate          # Linux / macOS
+# .venv\Scripts\activate           # Windows (PowerShell or CMD)
+pip install https://github.com/kaykriz/continuitylab/releases/download/v0.1.1-alpha/continuitylab-0.1.1-py3-none-any.whl
+```
+
+**Option B — install from a source clone:**
+
+```bash
+python -m venv .venv
+source .venv/bin/activate          # Linux / macOS
+# .venv\Scripts\activate           # Windows (PowerShell or CMD)
+pip install -e ".[dev]"
+```
+
+Either way, verify and try it:
+
+```bash
+continuitylab --version
 
 # One-command self-contained demo: scaffolds a project, registers a baseline and
 # a regressed candidate (mock adapter — no Godot needed), runs the scenario,
@@ -75,6 +104,18 @@ continuitylab demo
 # Inspect it in the local dashboard + API
 continuitylab serve --project demo-project   # http://127.0.0.1:8765
 ```
+
+## Platform support
+
+| Platform | Status | Notes |
+|---|---|---|
+| Linux | **Tested** | Development platform; CI matrix (Python 3.11–3.14), release gate and e2e checks run here. |
+| macOS | Untested | Same commands; activate the venv with `source .venv/bin/activate`. Please file issues with your results. |
+| Windows | Untested | Activate with `.venv\Scripts\activate`. The `scripts/*.sh` helpers are bash (Linux/macOS); the Python CLI works natively. Point `CONTINUITYLAB_GODOT_BIN` at your Godot executable. |
+
+Only Linux has been verified in CI and development. macOS and Windows
+instructions are provided but **untested**; community verification is welcome
+via issues.
 
 See [docs/](docs/) for the adapter protocol, contract format, testing strategy and
 limitations, and [PROJECT_CHARTER.md](PROJECT_CHARTER.md) for scope and acceptance
@@ -102,7 +143,7 @@ end-to-end suite (requires a Godot 4.x binary):
 
 ```bash
 # Install the released wheel directly (no local build needed):
-# pip install https://github.com/kaykriz/continuitylab/releases/download/v0.1.0-alpha/continuitylab-0.1.0-py3-none-any.whl
+# pip install https://github.com/kaykriz/continuitylab/releases/download/v0.1.1-alpha/continuitylab-0.1.1-py3-none-any.whl
 
 # Python package (editable install for development)
 python -m venv .venv && .venv/bin/pip install -e ".[dev]"

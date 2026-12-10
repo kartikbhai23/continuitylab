@@ -1,0 +1,99 @@
+# Mandatory verification for release candidates (tags v* and manual dispatch).
+# Unlike the self-skipping e2e tests in the default suite, the checks here MUST
+# run: a skipped mandatory check fails the workflow.
+#
+# Pinned, verified dependencies:
+#   - Godot 4.7.2 stable (downloaded from the official release; version asserted)
+#   - playwright 1.65.3 (exact pin; chromium browser installed and launched)
+name: Release Candidate
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+jobs:
+  godot-e2e:
+    name: mandatory Godot e2e (pinned Godot 4.7.2)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned Godot 4.7.2
+        run: |
+          mkdir -p /tmp/godot
+          curl -fsSL -o /tmp/godot/godot.zip \
+            https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          cd /tmp/godot
+          unzip -q godot.zip
+          mv Godot_v4.7.2-stable_linux.x86_64 godot
+          chmod +x godot
+          /tmp/godot/godot --version
+          /tmp/godot/godot --version | grep -q "^4\.7\.2" || {
+            echo "::error::pinned Godot version mismatch"; exit 1; }
+      - name: Install project and pinned test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+          pip install playwright==1.65.3
+          playwright install chromium
+      - name: Materialise game versions
+        run: ./scripts/materialise_versions.sh --force
+      - name: Mandatory Godot e2e (must not skip)
+        env:
+          CONTINUITYLAB_GODOT_BIN: /tmp/godot/godot
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          out=$(python -m pytest tests/e2e/test_godot_adapter.py -q -rs 2>&1) || {
+            echo "$out"; echo "::error::Godot e2e failed"; exit 1; }
+          echo "$out" | tail -4
+          if echo "$out" | grep -qi "skipped"; then
+            echo "::error::Godot e2e skipped - mandatory check did not run"; exit 1
+          fi
+      - name: Gate outcomes (regressed blocks, corrected passes)
+        run: |
+          ./scripts/verify_gate_outcomes.sh /tmp/gate-verify
+
+  browser-e2e:
+    name: mandatory browser e2e (pinned playwright 1.65.3)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+      - name: Build dashboard
+        working-directory: dashboard
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: Install project and pinned browser dependency
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+          pip install playwright==1.65.3
+          playwright install chromium
+      - name: Browser launch smoke (pinned playwright)
+        run: |
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as p:
+              b = p.chromium.launch(args=["--no-sandbox"])
+              b.close()
+          print("pinned playwright chromium launch OK")
+          PY
+      - name: Mandatory dashboard e2e (must not skip)
+        run: |
+          out=$(python -m pytest tests/e2e/test_dashboard.py -q -rs 2>&1) || {
+            echo "$out"; echo "::error::dashboard e2e failed"; exit 1; }
+          echo "$out" | tail -4
+          if echo "$out" | grep -qi "skipped"; then
+            echo "::error::dashboard e2e skipped - mandatory check did not run"; exit 1
+          fi

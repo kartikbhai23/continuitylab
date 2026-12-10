@@ -6,6 +6,42 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.1-alpha] - 2026-12-10
+
+### Added
+- CI `artifacts` job: installs the built wheel and sdist into clean virtual
+  environments and runs the test suite against the installed distributions.
+- `Release Candidate` workflow (on `v*` tags and manual dispatch): mandatory
+  real Godot 4.7.2 e2e and pinned Playwright 1.65.3 browser e2e — a skipped
+  mandatory check fails the workflow — plus verification of both release-gate
+  outcomes (regressed blocks, corrected passes).
+- `scripts/verify_gate_outcomes.sh` and `scripts/make_sha256sums.sh`
+  (generates `dist/SHA256SUMS.txt` for release downloads).
+- `docs/TUTORIAL_GODOT_INTEGRATION.md`: practical walkthrough for external
+  Godot developers integrating ContinuityLab into an existing game.
+- README: CI / Release Gate / license badges, prominent v0.1.1-alpha download
+  links, platform support matrix (Linux tested; macOS and Windows untested) and
+  a "See it in action" media section.
+- `docs/COMMUNITY_LAUNCH.md`: owner-gated community outreach plan; starter
+  issues #1–#5 for new contributors.
+
+### Changed
+- README quick start: virtual-environment activation for Linux/macOS/Windows
+  and direct installation from GitHub release assets.
+- `docs/RELEASE_PROCESS.md`: version consistency checklist, explicit no-PyPI
+  policy, and a release-cut procedure including clean-environment verification
+  and SHA256SUMS.
+
+### Fixed
+- Fresh-clone installation: `dashboard/dist` is now a committed build artifact
+  with a CI freshness guard, fixing the hatchling "Forced include not found"
+  failure that broke every fresh-clone install (CI jobs, release gate and
+  contributor onboarding).
+- Documentation that assumed PyPI publication now uses GitHub release asset
+  URLs.
+
+## [0.1.0-alpha] - 2026-12-10
+
 ### Added
 - Project foundations: charter, architecture, ADRs 0001–0006, security model,
   roadmap, contribution and agent workflow documents.
