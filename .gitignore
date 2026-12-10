@@ -13,6 +13,8 @@ htmlcov/
 node_modules/
 dashboard/dist/
 *.tsbuildinfo
+.npm-cache/
+.npm-logs/
 
 # Godot
 game/**/.godot/

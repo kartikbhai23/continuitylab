@@ -1,6 +1,6 @@
 # DEVELOPMENT_STATUS.md — Live project status
 
-**Last updated:** 2026-12-10T14:55+05:30 (Milestones 2–4 engine + Godot demo verified; dashboard in progress)
+**Last updated:** 2026-12-10T15:05+05:30 (Milestones 2–5 verified: engine, Godot demo, API, dashboard; hardening + release prep remain)
 **Updated by:** orchestrator at every verified increment.
 
 Legend: ✅ verified complete · 🚧 in progress · ⏳ pending · ❓ uncertain/needs evidence
@@ -66,8 +66,9 @@ Legend: ✅ verified complete · 🚧 in progress · ⏳ pending · ❓ uncertai
 | Item | Status | Evidence |
 |---|---|---|
 | FastAPI routes + jobs + websocket progress | ✅ | api/{app,routes,jobs}.py; thread-safe Database; 11 API integration tests; `serve` CLI |
-| React/TS dashboard views | ⏳ | next |
-| Accessibility + empty states + error handling | ⏳ | |
+| React/TS dashboard views | ✅ | dashboard/ (Vite+React+TS, hash routing, no router dep); views: Overview, Runs, Run detail (regression inspector: metadata, first divergence, contract results, step timeline, minimised reproduction, save/reload), state diff viewer (flattened dot-path side-by-side), Save Museum (list/detail/history/import), Scenarios (list + full detail), Contracts (live-validation editor), Explore (launch + live job progress + results), Versions (add/remove), Settings/diagnostics; built to dashboard/dist, served by `serve` |
+| Accessibility + empty states + error handling | ✅ | empty/loading/error states per view; verdict + job badges; dark professional theme; responsive sidebar |
+| Dashboard e2e verification | ✅ | tests/e2e/test_dashboard.py (skipif no browser): serves a real project, renders all views with live data, asserts no console/page errors; **1 passed**; screenshots verified visually |
 
 ## Milestone 6 — Hardening and verification
 
