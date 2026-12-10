@@ -23,14 +23,14 @@ Legend: ✅ verified complete · 🚧 in progress · ⏳ pending · ❓ uncertai
 |---|---|---|
 | Canonical observation model + canonicalisation | ✅ | core/canonical.py; 9 unit tests |
 | Path resolution (wildcards, set paths) | ✅ | core/paths.py; 8 unit tests |
-| Comparison + first-divergence detection | ✅ | core/comparison.py; 8 unit tests |
+| Comparison + first-divergence detection | ✅ | core/comparison.py; 10 unit tests (incl. identical-failure semantics) |
 | Contract schema + closed rule evaluator + waivers | ✅ | contracts/{schema,evaluation,predicates}.py; 17 unit tests |
-| Save Museum (immutable fixtures + SQLite metadata + safe import) | 🚧 | museum/{database,fixtures,imports}.py written; integration tests written, run pending |
-| Adapter protocol (envelope, validators) + process supervision + mock adapter | 🚧 | adapters/{protocol,process,base}.py written; tests pending |
-| Project config + services layer | 🚧 | config.py + services.py written |
-| Run orchestration + reproducibility metadata | 🚧 | core/session.py written; integration tests pending |
-| Report generation | ⏳ | |
-| Unit + integration tests (mock adapter) | 🚧 | 53 unit tests passing; integration tests written, run pending |
+| Save Museum (immutable fixtures + SQLite metadata + safe import) | ✅ | museum/{database,fixtures,imports}.py; 15 integration tests (tamper detection, zip-slip, traversal) |
+| Adapter protocol (envelope, validators) + process supervision + mock adapter | ✅ | adapters/{protocol,process,base}.py; mock adapter exercised by pipeline tests |
+| Project config + services layer | ✅ | config.py + services.py; used by all integration tests |
+| Run orchestration + reproducibility metadata | ✅ | core/session.py; 9 pipeline integration tests (pass/regression/waived/inconclusive, persistence, fixture immutability) |
+| Report generation | ⏳ | next |
+| Unit + integration tests (mock adapter) | ✅ | 79 tests passing (commit 7712438) |
 
 ## Milestone 3 — Exploration and minimisation
 

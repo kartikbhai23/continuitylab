@@ -1,15 +1,602 @@
-"""ContinuityLab command-line interface (placeholder until Milestone 2)."""
+"""ContinuityLab command-line interface.
+
+Stable exit codes (see ``continuitylab.core.errors.EXIT_CODES``):
+
+* ``0`` — success / all required contracts pass
+* ``1`` — regression detected (gate failure)
+* ``2`` — usage or input validation error
+* ``3`` — execution or environment error
+* ``4`` — inconclusive (bounded exploration did not conclude)
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
 import click
+
+from ..config import Project
+from ..contracts.schema import load_contract_file
+from ..core.errors import (
+    AdapterError,
+    ConfigError,
+    ContinuityLabError,
+    FixtureError,
+    GateFailure,
+    SessionError,
+    ValidationError,
+)
+from ..core.models import ActionSpec, LaunchSpec, Scenario, VersionRef
+from ..reports.bundle import export_bundle, inspect_bundle
+from ..reports.generator import write_reports
+from ..services import ProjectServices
+
+VERDICT_EXIT = {
+    "pass": 0,
+    "waived": 0,
+    "regression": 1,
+    "inconclusive": 4,
+    "error": 3,
+}
+
+VALIDATION_ERRORS = (ConfigError, ValidationError, FixtureError)
+
+
+def _fail(message: str, code: int = 2) -> None:
+    click.secho(f"error: {message}", fg="red", err=True)
+    sys.exit(code)
+
+
+def _load_services(project_dir: Path, adapter_factory=None) -> ProjectServices:
+    try:
+        project = Project(project_dir)
+    except ConfigError as exc:
+        _fail(str(exc))
+        raise  # unreachable
+    return ProjectServices(project, adapter_factory=adapter_factory)
+
+
+def _read_json_file(path: Path) -> Any:
+    try:
+        return json.loads(Path(path).read_text(encoding="utf-8"))
+    except OSError as exc:
+        _fail(f"cannot read {path}: {exc}")
+    except json.JSONDecodeError as exc:
+        _fail(f"invalid JSON in {path}: {exc}")
+    raise AssertionError("unreachable")
+
 
 @click.group()
 @click.version_option(package_name="continuitylab")
 def cli() -> None:
     """ContinuityLab — detect behavioural regressions across game versions."""
 
+
 @cli.command()
 def hello() -> None:
     """Verify the CLI is installed and operational."""
     click.echo("continuitylab CLI operational")
+
+
+# ---------------------------------------------------------------------------
+# init
+# ---------------------------------------------------------------------------
+
+
+@cli.command()
+@click.argument("project_dir", type=click.Path(path_type=Path), default=".")
+@click.option("--project-id", required=True, help="Stable project identifier (lowercase).")
+@click.option("--name", default="", help="Human-readable project name.")
+@click.option("--force", is_flag=True, help="Re-initialise an existing project directory.")
+def init(project_dir: Path, project_id: str, name: str, force: bool) -> None:
+    """Initialise a ContinuityLab project directory."""
+    try:
+        project = Project.init(project_dir, project_id=project_id, name=name, force=force)
+    except ConfigError as exc:
+        _fail(str(exc))
+        raise
+    project.ensure_dirs()
+    click.secho(f"initialised project '{project.config.project_id}' at {project.project_dir}", fg="green")
+    click.echo("next: continuitylab version add <id> --game-id <gid> --command <launch cmd>")
+
+
+# ---------------------------------------------------------------------------
+# version
+# ---------------------------------------------------------------------------
+
+
+@cli.group()
+def version() -> None:
+    """Register and inspect game version builds."""
+
+
+@version.command("add")
+@click.argument("version_id")
+@click.option("--game-id", required=True, help="Game identifier this version belongs to.")
+@click.option("--label", default="", help="Human-readable label (e.g. 'v1.1 candidate').")
+@click.option("--adapter", type=click.Choice(["godot", "mock", "custom"]), default="godot")
+@click.option("--command", "commands", multiple=True, required=True,
+              help="Launch command elements (repeatable). Placeholders: {project_dir}, "
+                   "{data_dir}, {session_dir}, {godot_bin}.")
+@click.option("--env", "envs", multiple=True, help="Environment variable KEY=VALUE (repeatable).")
+@click.option("--meta", "metas", multiple=True, help="Metadata KEY=VALUE (repeatable).")
+@click.option("--startup-timeout", type=float, default=60.0)
+@click.option("--request-timeout", type=float, default=30.0)
+@click.option("--shutdown-timeout", type=float, default=10.0)
+@click.option("--project", type=click.Path(path_type=Path), default=Path("."))
+def version_add(version_id: str, game_id: str, label: str, adapter: str, commands: tuple,
+                envs: tuple, metas: tuple, startup_timeout: float, request_timeout: float,
+                shutdown_timeout: float, project: Path) -> None:
+    """Register a game version build."""
+    services = _load_services(project)
+    env = {}
+    for item in envs:
+        if "=" not in item:
+            _fail(f"--env expects KEY=VALUE, got {item!r}")
+        k, v = item.split("=", 1)
+        env[k] = v
+    metadata = {}
+    for item in metas:
+        if "=" not in item:
+            _fail(f"--meta expects KEY=VALUE, got {item!r}")
+        k, v = item.split("=", 1)
+        metadata[k] = v
+    try:
+        services.add_version(VersionRef(
+            version_id=version_id,
+            game_id=game_id,
+            label=label,
+            adapter=adapter,  # type: ignore[arg-type]
+            launch=LaunchSpec(
+                command=list(commands),
+                env=env,
+                startup_timeout_seconds=startup_timeout,
+                request_timeout_seconds=request_timeout,
+                shutdown_timeout_seconds=shutdown_timeout,
+            ),
+            metadata=metadata,
+        ))
+    except (ConfigError, ValidationError) as exc:
+        _fail(str(exc))
+        raise
+    click.secho(f"registered version '{version_id}'", fg="green")
+    services.close()
+
+
+@version.command("list")
+@click.option("--project", type=click.Path(path_type=Path), default=Path("."))
+def version_list(project: Path) -> None:
+    """List registered versions."""
+    services = _load_services(project)
+    versions = services.list_versions()
+    if not versions:
+        click.echo("no versions registered")
+    for v in versions:
+        click.echo(f"{v.version_id:24} game={v.game_id:20} adapter={v.adapter:6} {v.label}")
+    services.close()
+
+
+@version.command("remove")
+@click.argument("version_id")
+@click.option("--project", type=click.Path(path_type=Path), default=Path("."))
+def version_remove(version_id: str, project: Path) -> None:
+    """Remove a registered version (fixtures referencing it are kept)."""
+    services = _load_services(project)
+    if services.remove_version(version_id):
+        click.secho(f"removed version '{version_id}'", fg="green")
+    else:
+        _fail(f"unknown version: {version_id}")
+    services.close()
+
+
+# ---------------------------------------------------------------------------
+# fixture
+# ---------------------------------------------------------------------------
+
+
+@cli.group()
+def fixture() -> None:
+    """Import and inspect save fixtures (the Save Museum)."""
+
+
+@fixture.command("import")
+@click.argument("file", type=click.Path(exists=True, path_type=Path))
+@click.option("--id", "fixture_id", required=True, help="Fixture identifier (immutable once imported).")
+@click.option("--version", "game_version_id", required=True, help="Version the save was captured from.")
+@click.option("--schema", "schema_version", default="", help="Save schema version declared by the game.")
+@click.option("--description", default="")
+@click.option("--tag", "tags", multiple=True)
+@click.option("--project", type=click.Path(path_type=Path), default=Path("."))
+def fixture_import(file: Path, fixture_id: str, game_version_id: str, schema_version: str,
+                   description: str, tags: tuple, project: Path) -> None:
+    """Import a save file into the museum (write-once, hash-verified)."""
+    services = _load_services(project)
+    try:
+        record = services.fixtures.import_fixture(
+            file,
+            fixture_id=fixture_id,
+            game_version_id=game_version_id,
+            schema_version=schema_version,
+            description=description,
+            tags=list(tags),
+        )
+    except (FixtureError, ValidationError, ConfigError) as exc:
+        _fail(str(exc), 2 if isinstance(exc, ValidationError) else 3)
+        raise
+    click.secho(f"imported fixture '{fixture_id}' sha256={record['sha256'][:16]}… "
+                f"({record['size_bytes']} bytes)", fg="green")
+    services.close()
+
+
+@fixture.command("list")
+@click.option("--project", type=click.Path(path_type=Path), default=Path("."))
+def fixture_list(project: Path) -> None:
+    """List museum fixtures."""
+    services = _load_services(project)
+    fixtures = services.fixtures.list()
+    if not fixtures:
+        click.echo("no fixtures imported")
+    for f in fixtures:
+        click.echo(
+            f"{f['fixture_id']:24} version={f['game_version_id']:16} "
+            f"schema={f['schema_version'] or '-':4} sha256={f['sha256'][:12]}… "
+            f"validation={f['validation_status']} tags={','.join(f['tags']) or '-'}"
+        )
+    services.close()
+
+
+@fixture.command("show")
+@click.argument("fixture_id")
+@click.option("--project", type=click.Path(path_type=Path), default=Path("."))
+def fixture_show(fixture_id: str, project: Path) -> None:
+    """Show fixture metadata and compatibility history."""
+    services = _load_services(project)
+    record = services.fixtures.get(fixture_id)
+    if record is None:
+        _fail(f"unknown fixture: {fixture_id}")
+    click.echo(json.dumps(record, indent=2))
+    history = services.fixtures.history(fixture_id)
+    if history:
+        click.echo("compatibility history:")
+        for h in history:
+            click.echo(f"  {h['created_at']}  {h['candidate_version_id']:20} {h['verdict']:12} run={h['run_id']}")
+    services.close()
+
+
+# ---------------------------------------------------------------------------
+# validate
+# ---------------------------------------------------------------------------
+
+
+@cli.group()
+def validate() -> None:
+    """Validate scenario and contract definition files."""
+
+
+@validate.command("contract")
+@click.argument("files", nargs=-1, required=True, type=click.Path(exists=True, path_type=Path))
+def validate_contract(files: tuple) -> None:
+    """Validate behavioural contract files (cl-contract/1)."""
+    failed = False
+    for path in files:
+        try:
+            contract = load_contract_file(_read_json_file(path))
+            click.secho(f"OK   {path} ({contract.contract_id}, {len(contract.rules)} rules, "
+                        f"{len(contract.waivers)} waivers)", fg="green")
+        except ContinuityLabError as exc:
+            failed = True
+            click.secho(f"FAIL {path}: {exc}", fg="red")
+    if failed:
+        sys.exit(2)
+
+
+@validate.command("scenario")
+@click.argument("files", nargs=-1, required=True, type=click.Path(exists=True, path_type=Path))
+def validate_scenario(files: tuple) -> None:
+    """Validate scenario files (cl-scenario/1)."""
+    failed = False
+    for path in files:
+        try:
+            scenario = Scenario.model_validate(_read_json_file(path))
+            click.secho(f"OK   {path} ({scenario.scenario_id}, {len(scenario.actions)} actions)",
+                        fg="green")
+        except (ValidationError, ContinuityLabError) as exc:
+            failed = True
+            click.secho(f"FAIL {path}: {exc}", fg="red")
+        except Exception as exc:  # pydantic ValidationError
+            failed = True
+            click.secho(f"FAIL {path}: {exc}", fg="red")
+    if failed:
+        sys.exit(2)
+
+
+# ---------------------------------------------------------------------------
+# run
+# ---------------------------------------------------------------------------
+
+
+@cli.command()
+@click.option("--scenario", "scenario_file", required=True,
+              type=click.Path(exists=True, path_type=Path), help="Scenario JSON file.")
+@click.option("--contract", "contract_files", multiple=True,
+              type=click.Path(exists=True, path_type=Path),
+              help="Contract file (repeatable). Defaults to the scenario's contract references.")
+@click.option("--project", type=click.Path(path_type=Path), default=Path("."))
+@click.option("--keep-workdir", is_flag=True, help="Retain the session working directory.")
+@click.option("--bundle", "make_bundle", is_flag=True, help="Write a reproduction bundle.")
+@click.option("--output", type=click.Path(path_type=Path), default=None,
+              help="Report output directory (default: <project>/data/exports/<run_id>).")
+@click.option("--json", "as_json", is_flag=True, help="Emit the run record as JSON on stdout.")
+def run(scenario_file: Path, contract_files: tuple, project: Path, keep_workdir: bool,
+        make_bundle: bool, output: Path | None, as_json: bool) -> None:
+    """Run a compatibility scenario against baseline and candidate versions."""
+    services = _load_services(project)
+    try:
+        scenario_data = _read_json_file(scenario_file)
+        scenario = Scenario.model_validate(scenario_data)
+    except Exception as exc:
+        _fail(f"invalid scenario {scenario_file}: {exc}")
+        raise
+
+    # Resolve contracts: explicit files, else scenario references.
+    contracts = []
+    contract_data = []
+    try:
+        if contract_files:
+            for path in contract_files:
+                data = _read_json_file(path)
+                contracts.append(load_contract_file(data))
+                contract_data.append(data)
+        else:
+            for ref in scenario.contracts:
+                path = Path(ref)
+                if not path.is_absolute():
+                    path = project / "contracts" / ref
+                if not path.is_file():
+                    _fail(f"contract not found: {ref}")
+                data = _read_json_file(path)
+                contracts.append(load_contract_file(data))
+                contract_data.append(data)
+    except ContinuityLabError as exc:
+        _fail(str(exc))
+        raise
+
+    run_id = services.new_run_id()
+    try:
+        record = services.orchestrator.run_scenario(
+            scenario, contracts, run_id=run_id, keep_workdir=keep_workdir
+        )
+    except SessionError as exc:
+        _fail(str(exc), 3)
+        raise
+    except AdapterError as exc:
+        _fail(str(exc), 3)
+        raise
+
+    # Reports.
+    report_dir = Path(output) if output else services.project.data_dir / "exports" / run_id
+    paths = write_reports(record, report_dir, project_name=services.project.config.name)
+    bundle_path = None
+    if make_bundle:
+        fixture_record = services.fixtures.get(scenario.fixture_id)
+        fixture_metadata = None
+        if fixture_record:
+            fixture_metadata = {
+                "fixture_id": fixture_record["fixture_id"],
+                "sha256": fixture_record["sha256"],
+                "game_version_id": fixture_record["game_version_id"],
+                "schema_version": fixture_record["schema_version"],
+                "tags": fixture_record["tags"],
+            }
+        bundle_path = export_bundle(
+            record,
+            output_path=report_dir / f"{run_id}.bundle.zip",
+            scenario_data=scenario_data,
+            contract_data=contract_data,
+            fixture_metadata=fixture_metadata,
+            report_paths=paths,
+            project_name=services.project.config.name,
+        )
+
+    if as_json:
+        click.echo(json.dumps(record.model_dump(mode="json"), default=str))
+    else:
+        _print_run_summary(record, paths, bundle_path)
+
+    exit_code = VERDICT_EXIT.get(record.verdict, 3)
+    services.close()
+    sys.exit(exit_code)
+
+
+def _print_run_summary(record, paths, bundle_path) -> None:
+    colors = {"pass": "green", "waived": "yellow", "regression": "red",
+              "inconclusive": "white", "error": "red"}
+    click.secho(f"\nverdict: {record.verdict.upper()} — {record.summary}",
+                fg=colors.get(record.verdict, "white"), bold=True)
+    if record.first_divergence:
+        d = record.first_divergence
+        click.echo(f"first divergence: step {d['step_index']} ({d['action_id']}) — {d['reason']}: {d.get('detail', '')}")
+    click.echo(f"run id: {record.run_id}")
+    click.echo(f"reports: {paths['markdown']}")
+    click.echo(f"         {paths['html']}")
+    click.echo(f"         {paths['json']}")
+    if bundle_path:
+        click.echo(f"bundle:  {bundle_path}")
+
+
+# ---------------------------------------------------------------------------
+# gate
+# ---------------------------------------------------------------------------
+
+
+@cli.command()
+@click.option("--project", type=click.Path(path_type=Path), default=Path("."))
+@click.option("--json", "as_json", is_flag=True)
+def gate(project: Path, as_json: bool) -> None:
+    """Run the release compatibility gate and exit non-zero on failure.
+
+    Exit codes: 0 = all requirements satisfied, 1 = gate failure,
+    2 = configuration error, 3 = execution error, 4 = inconclusive.
+    """
+    services = _load_services(project)
+    config = services.project.config
+    if not config.gate.requirements:
+        _fail("no gate requirements configured in continuitylab.json", 2)
+        raise
+    results = []
+    gate_failed = False
+    worst_exit = 0
+    for requirement in config.gate.requirements:
+        scenario_path = Path(requirement.scenario)
+        if not scenario_path.is_absolute():
+            scenario_path = services.project.scenarios_dir / f"{requirement.scenario}.json"
+        if not scenario_path.is_file():
+            _fail(f"gate requirement {requirement.requirement_id}: scenario not found: "
+                  f"{requirement.scenario}", 2)
+        try:
+            scenario_data = _read_json_file(scenario_path)
+            scenario = Scenario.model_validate(scenario_data)
+            contracts = []
+            for ref in scenario.contracts:
+                cpath = Path(ref)
+                if not cpath.is_absolute():
+                    cpath = services.project.contracts_dir / ref
+                contracts.append(load_contract_file(_read_json_file(cpath)))
+            record = services.orchestrator.run_scenario(
+                scenario, contracts, run_id=services.new_run_id()
+            )
+        except (SessionError, AdapterError, ContinuityLabError) as exc:
+            results.append({"requirement": requirement.requirement_id, "verdict": "error",
+                            "error": str(exc)})
+            gate_failed = True
+            worst_exit = max(worst_exit, 3)
+            continue
+        satisfied = record.verdict in requirement.allowed_verdicts
+        if not satisfied:
+            gate_failed = True
+            worst_exit = max(worst_exit, VERDICT_EXIT.get(record.verdict, 3))
+        results.append({
+            "requirement": requirement.requirement_id,
+            "description": requirement.description,
+            "scenario": scenario.scenario_id,
+            "verdict": record.verdict,
+            "satisfied": satisfied,
+            "run_id": record.run_id,
+            "summary": record.summary,
+        })
+    if as_json:
+        click.echo(json.dumps({"gate_passed": not gate_failed, "results": results}, indent=2))
+    else:
+        for r in results:
+            status = click.style("PASS", fg="green") if r.get("satisfied") else click.style("FAIL", fg="red")
+            click.echo(f"[{status}] {r['requirement']}: {r.get('verdict', '?')} — {r.get('summary', r.get('error', ''))}")
+        if gate_failed:
+            click.secho("gate FAILED", fg="red", bold=True)
+        else:
+            click.secho("gate PASSED", fg="green", bold=True)
+    services.close()
+    sys.exit(1 if gate_failed else worst_exit if worst_exit else 0)
+
+
+# ---------------------------------------------------------------------------
+# report / bundle
+# ---------------------------------------------------------------------------
+
+
+@cli.command()
+@click.argument("run_id")
+@click.option("--format", "fmt", type=click.Choice(["md", "json", "html", "all"]), default="all")
+@click.option("--output", type=click.Path(path_type=Path), default=None)
+@click.option("--project", type=click.Path(path_type=Path), default=Path("."))
+def report(run_id: str, fmt: str, output: Path | None, project: Path) -> None:
+    """Regenerate reports for a stored run."""
+    services = _load_services(project)
+    stored = services.db.get_run(run_id)
+    if stored is None:
+        _fail(f"unknown run: {run_id}")
+    from ..core.models import RunRecord
+
+    record = RunRecord.model_validate(stored["record"])
+    out_dir = Path(output) if output else services.project.data_dir / "exports" / run_id
+    paths = write_reports(record, out_dir, project_name=services.project.config.name)
+    for kind, path in paths.items():
+        click.echo(f"{kind}: {path}")
+    services.close()
+
+
+@cli.group()
+def bundle() -> None:
+    """Reproduction bundle export and inspection."""
+
+
+@bundle.command("export")
+@click.argument("run_id")
+@click.option("--output", type=click.Path(path_type=Path), default=None,
+              help="Bundle file path (default: <project>/data/exports/<run_id>.bundle.zip).")
+@click.option("--project", type=click.Path(path_type=Path), default=Path("."))
+def bundle_export(run_id: str, output: Path | None, project: Path) -> None:
+    """Export a reproduction bundle for a stored run."""
+    services = _load_services(project)
+    stored = services.db.get_run(run_id)
+    if stored is None:
+        _fail(f"unknown run: {run_id}")
+    from ..core.models import RunRecord
+
+    record = RunRecord.model_validate(stored["record"])
+    # Locate scenario + contract sources.
+    scenario_path = services.project.scenarios_dir / f"{stored['scenario_id']}.json"
+    scenario_data = _read_json_file(scenario_path) if scenario_path.is_file() else None
+    contract_data = []
+    for result in stored["record"].get("contract_results", []):
+        cid = result.get("contract_id")
+        if not cid:
+            continue
+        for candidate in services.project.contracts_dir.rglob("*.json"):
+            try:
+                data = _read_json_file(candidate)
+                if data.get("contract_id") == cid:
+                    contract_data.append(data)
+                    break
+            except ContinuityLabError:
+                continue
+    fixture_record = services.fixtures.get(stored["fixture_id"])
+    fixture_metadata = None
+    if fixture_record:
+        fixture_metadata = {
+            "fixture_id": fixture_record["fixture_id"],
+            "sha256": fixture_record["sha256"],
+            "game_version_id": fixture_record["game_version_id"],
+            "schema_version": fixture_record["schema_version"],
+            "tags": fixture_record["tags"],
+        }
+    out = Path(output) if output else services.project.data_dir / "exports" / f"{run_id}.bundle.zip"
+    report_paths = write_reports(record, out.parent / run_id, project_name=services.project.config.name)
+    path = export_bundle(
+        record,
+        output_path=out,
+        scenario_data=scenario_data,
+        contract_data=contract_data,
+        fixture_metadata=fixture_metadata,
+        report_paths=report_paths,
+        project_name=services.project.config.name,
+    )
+    click.secho(f"bundle written: {path}", fg="green")
+    services.close()
+
+
+@bundle.command("inspect")
+@click.argument("file", type=click.Path(exists=True, path_type=Path))
+def bundle_inspect(file: Path) -> None:
+    """Inspect a bundle manifest (safe: metadata only, nothing executed)."""
+    try:
+        manifest = inspect_bundle(file)
+    except ValidationError as exc:
+        _fail(str(exc))
+        raise
+    click.echo(json.dumps(manifest, indent=2))
+
 
 if __name__ == "__main__":
     cli()

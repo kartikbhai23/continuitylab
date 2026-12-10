@@ -114,7 +114,20 @@ class GameSession:
 
 
 def _default_adapter_factory(version: VersionRef, workdir: Path, project, on_event=None):
-    """Build a supervised ProcessAdapter for a version (production path)."""
+    """Build an adapter for a version (production path).
+
+    ``adapter == "mock"`` versions run the in-process mock adapter (useful for
+    pipeline demos and tests without a game binary); everything else launches a
+    supervised subprocess via the project's launch configuration.
+    """
+    if version.adapter == "mock":
+        from ..adapters.base import MockAdapter
+
+        return MockAdapter(
+            regressions=version.metadata.get("mock_regressions") == "true",
+            game_version=version.version_id,
+            workdir=workdir,
+        )
     command = project.resolve_command(version.launch.command, session_dir=workdir)
     return ProcessAdapter(
         command,

@@ -64,17 +64,24 @@ See `git log` — commits `822e66c` (foundations) and `a1ccb52` (core engine).
 
 ## Exact next steps
 
-1. Write `adapters/process.py` (supervised subprocess adapter client).
-2. Write `core/session.py` (GameSession + RunOrchestrator) and integration tests with MockAdapter.
-3. Write `reports/` (Markdown/JSON/HTML regression reports + export bundles).
-4. Write `config.py` (project config) + CLI commands (init/version/fixture/contract/run).
-5. Adapter protocol doc (`docs/ADAPTER_PROTOCOL.md`) + contracts doc (`docs/BEHAVIOUR_CONTRACTS.md`).
-6. Delegate Godot game + adapter to a subagent (brief includes handoff policy); review/integrate.
-7. FastAPI + dashboard; exploration + minimisation; hardening; release prep.
+1. Write `reports/` (Markdown/JSON/HTML regression reports + export bundles).
+2. Write CLI commands (init/version/fixture/contract/run/gate) with stable exit codes.
+3. Write `docs/ADAPTER_PROTOCOL.md` + `docs/BEHAVIOUR_CONTRACTS.md`.
+4. Delegate Godot game + adapter to a subagent (brief includes handoff policy); review/integrate.
+5. FastAPI + dashboard; exploration + minimisation; hardening; release prep.
 
 ## Verified vs unfinished
 
-**Verified:** unit tests for canonicalisation, paths, comparison, pattern matching,
-contract evaluation, waivers; CLI entry point; dependency install.
-**Unfinished:** process adapter, session orchestration, reports, config/CLI, museum
-tests, API, dashboard, exploration, minimisation, Godot game, e2e tests.
+**Verified (commit 7712438, 79 tests passing):**
+- Canonicalisation, paths, comparison, first divergence (incl. identical-failure semantics).
+- Contract schema (4 rule kinds), closed evaluator, waivers (scope + expiry).
+- Museum: write-once hash-verified fixtures, tamper detection, SQLite metadata,
+  zip-slip/traversal-safe imports.
+- Adapter protocol envelope + validators; supervised ProcessAdapter; MockAdapter
+  with save/reload + regression variants.
+- Project config (cl-project/1), services layer, run orchestration pipeline
+  (pass/regression/waived/inconclusive verdicts, persistence, fixture immutability).
+- Prior art: docs/PRIOR_ART.md complete (322 lines, verified sources).
+
+**Unfinished:** reports, CLI commands, protocol/contracts docs, Godot game +
+adapter, API, dashboard, exploration, minimisation, e2e tests.
