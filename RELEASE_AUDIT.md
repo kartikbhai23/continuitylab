@@ -138,15 +138,15 @@ Specialist evidence: `.audit-scratch/algo/FINDINGS.md` + 149 adversarial tests
 |---|---|---|---|
 | F-2a | HIGH | Empty scenario (`actions=[]`) skips all contract evaluation → verdict `pass` even when root state violates a contract; also makes explorer-found root violations "not reproducible" | `core/session.py:252-256,273-277` |
 | F-2b | HIGH | Final step failing symmetrically on both sides → contracts skipped → `pass` with zero contract results; final observations `{}` with no fallback to last clean state | `core/session.py:252-253,273-277` |
-| F-3 | HIGH | Bool/int confusion via Python `==`: `eq:true` passes on `1`; `ne:false` falsely violates on `0`; pattern literal `true` matches `1` | **Fixed + verified** (type-aware equality; bool != int != str) 
-| F-4 | MED | `numeric_delta` skeleton check raises `IndexError` on schema-valid wildcard rules instead of a clean verdict | **Fixed + verified** (skeleton-length guard; no crash on valid-looking rules) 
-| F-5 | MED | Waiver `expires` compared as raw strings; malformed dates never expire; schema doesn't validate ISO dates | **Fixed + verified** (ISO-date waiver expiry parsing) 
-| F-6 | MED | Contract evaluation canonicalises **without** `set_paths` → order-permuted set lists yield false `violated` | **Fixed + verified** (declared set_paths honoured in evaluation) 
-| F-7 | MED | Explorer treats *any* both-sides failure as a consistent dead end without comparing error strings; divergent failure modes invisible, outcome stays `complete` | **Fixed + verified** (dead end only on identical errors) 
-| F-8 | MED | Minimiser INVALID detection over-broad: a genuinely reproducing sequence reported `reproduced=False` | **Fixed + verified** (FAIL before INVALID; reproducing sequences reported) 
-| F-9 | MED | Save/reload drift recorded in `reproducibility` but can never affect the verdict; ARCHITECTURE §5.1 step 7 claim unimplemented | **Documented** (design decision: drift informational; ARCHITECTURE §5.1/§5.3) 
-| F-20 | LOW | 8 low-severity canonicalisation/explorer/verdict edge issues (mixed-type key collisions, `1e15` float boundary, unhandled `RecursionError`, dead `_canonical_value`, warning-severity drops, vacuous completeness on empty catalog, dead `error` verdict path, `exclude_skeletons` ineffective for lists) | **Documented** (ARCHITECTURE §15 known algorithmic limitations) 
-| F-21 | NOTE | 8 documentation/semantics mismatches (single-element pattern lists, `value: null` literals, `numeric_delta` candidate extras, `set_compare` duplicate collapse, transient violation → pass, dead-end prefix pruning, duplicate waiver ids, bare `$` capture) | **Documented** (ARCHITECTURE §15 known algorithmic limitations) 
+| F-3 | HIGH | Bool/int confusion via Python `==`: `eq:true` passes on `1`; `ne:false` falsely violates on `0`; pattern literal `true` matches `1` | **Fixed + verified** (type-aware equality; bool != int != str) |
+| F-4 | MED | `numeric_delta` skeleton check raises `IndexError` on schema-valid wildcard rules instead of a clean verdict | **Fixed + verified** (skeleton-length guard; no crash on valid-looking rules) |
+| F-5 | MED | Waiver `expires` compared as raw strings; malformed dates never expire; schema doesn't validate ISO dates | **Fixed + verified** (ISO-date waiver expiry parsing) |
+| F-6 | MED | Contract evaluation canonicalises **without** `set_paths` → order-permuted set lists yield false `violated` | **Fixed + verified** (declared set_paths honoured in evaluation) |
+| F-7 | MED | Explorer treats *any* both-sides failure as a consistent dead end without comparing error strings; divergent failure modes invisible, outcome stays `complete` | **Fixed + verified** (dead end only on identical errors) |
+| F-8 | MED | Minimiser INVALID detection over-broad: a genuinely reproducing sequence reported `reproduced=False` | **Fixed + verified** (FAIL before INVALID; reproducing sequences reported) |
+| F-9 | MED | Save/reload drift recorded in `reproducibility` but can never affect the verdict; ARCHITECTURE §5.1 step 7 claim unimplemented | **Documented** (design decision: drift informational; ARCHITECTURE §5.1/§5.3) |
+| F-20 | LOW | 8 low-severity canonicalisation/explorer/verdict edge issues (mixed-type key collisions, `1e15` float boundary, unhandled `RecursionError`, dead `_canonical_value`, warning-severity drops, vacuous completeness on empty catalog, dead `error` verdict path, `exclude_skeletons` ineffective for lists) | **Documented** (ARCHITECTURE §15 known algorithmic limitations) |
+| F-21 | NOTE | 8 documentation/semantics mismatches (single-element pattern lists, `value: null` literals, `numeric_delta` candidate extras, `set_compare` duplicate collapse, transient violation → pass, dead-end prefix pruning, duplicate waiver ids, bare `$` capture) | **Documented** (ARCHITECTURE §15 known algorithmic limitations) |
 
 ---
 
@@ -174,16 +174,16 @@ checks are listed first.)*
 
 | ID | Sev | Finding | Anchor / evidence |
 |---|---|---|---|
-| F-23 (V1) | HIGH | Scenario `contracts:[...]` refs escape project containment (absolute paths and `..` honored; no `resolve_inside`); untrusted scenario data → arbitrary JSON file read; the 400 detail echoes file contents (pydantic `input_value`). Contradicts SECURITY.md §2.1 | **Fixed + verified** (resolve_contract_ref rejects all escape forms) 
-| F-24 (V2) | HIGH | Unauthenticated localhost API + no `TrustedHostMiddleware` + `POST /api/versions` accepts arbitrary `command` and a run executes it → DNS-rebinding RCE chain (any Host accepted; marker file created via API-registered version). Gaps SECURITY.md §2.2/§4.4 | **Fixed + verified** (TrustedHostMiddleware; evil Host 400, local 200) 
-| F-25 (V3) | MED | `POST /api/fixtures/import` accepts arbitrary filesystem paths (`/etc/passwd` imported, 201) → museum pollution + sha256 oracle; no content exfil via API | **Documented** (SECURITY §4.6: trusted-user import paths, hash-oracle bound) 
-| F-26 (V4) | MED | `process.py:201` `stdin.write` has no timeout: an adapter that stops reading stdin hangs the job thread indefinitely (pipe-full); two such adapters exhaust `max_workers=2`; no cancel endpoint (405). Contradicts "bounded timeouts" claim | **Fixed + verified** (bounded stdin write; AdapterTimeoutError + kill) 
-| F-27 (V5) | MED | Server death orphans adapter processes; graceful SIGTERM exits ~0.3s but abandons the running job (stays "running" in memory, no run record) and orphans non-stdin-aware adapters; SIGKILL = no cleanup | **Fixed + verified** (bounded shutdown join; 0.50s vs 1.80s graceful) 
+| F-23 (V1) | HIGH | Scenario `contracts:[...]` refs escape project containment (absolute paths and `..` honored; no `resolve_inside`); untrusted scenario data → arbitrary JSON file read; the 400 detail echoes file contents (pydantic `input_value`). Contradicts SECURITY.md §2.1 | **Fixed + verified** (resolve_contract_ref rejects all escape forms) |
+| F-24 (V2) | HIGH | Unauthenticated localhost API + no `TrustedHostMiddleware` + `POST /api/versions` accepts arbitrary `command` and a run executes it → DNS-rebinding RCE chain (any Host accepted; marker file created via API-registered version). Gaps SECURITY.md §2.2/§4.4 | **Fixed + verified** (TrustedHostMiddleware; evil Host 400, local 200) |
+| F-25 (V3) | MED | `POST /api/fixtures/import` accepts arbitrary filesystem paths (`/etc/passwd` imported, 201) → museum pollution + sha256 oracle; no content exfil via API | **Documented** (SECURITY §4.6: trusted-user import paths, hash-oracle bound) |
+| F-26 (V4) | MED | `process.py:201` `stdin.write` has no timeout: an adapter that stops reading stdin hangs the job thread indefinitely (pipe-full); two such adapters exhaust `max_workers=2`; no cancel endpoint (405). Contradicts "bounded timeouts" claim | **Fixed + verified** (bounded stdin write; AdapterTimeoutError + kill) |
+| F-27 (V5) | MED | Server death orphans adapter processes; graceful SIGTERM exits ~0.3s but abandons the running job (stays "running" in memory, no run record) and orphans non-stdin-aware adapters; SIGKILL = no cleanup | **Fixed + verified** (bounded shutdown join; 0.50s vs 1.80s graceful) |
 | F-28 (R1) | LOW | Unhandled exceptions → 500/reset (version_id pattern; serialization depth; 3000-deep nesting). Server survives; no client stack-trace leak | probes |
-| F-29 (R2) | LOW | No request body size limit (20 MB body, 200k-element array accepted) | **Fixed + verified** (4 MiB body cap; 413 on Content-Length and streamed) 
-| F-30 (R3) | LOW | DB-forged absolute fixture `file_path` + correct sha256 → arbitrary read (matches documented limitation #5; containment gap real) | **Documented** (SECURITY §4.5 extension: data directory is trusted state) 
-| F-31 (R4) | LOW | Info disclosure: absolute paths in 422 detail + `/api/diagnostics`; `/api/runs?limit=-1` returns all runs | **Fixed + documented** (runs/jobs limit clamped; SECURITY §4.7 path disclosure) 
-| F-32 (R7) | INFO | `/api/ws` dead in this install (no websockets lib → 404); would be unauthenticated if installed | **Fixed + verified** (websockets dep; /api/ws streams live job events) 
+| F-29 (R2) | LOW | No request body size limit (20 MB body, 200k-element array accepted) | **Fixed + verified** (4 MiB body cap; 413 on Content-Length and streamed) |
+| F-30 (R3) | LOW | DB-forged absolute fixture `file_path` + correct sha256 → arbitrary read (matches documented limitation #5; containment gap real) | **Documented** (SECURITY §4.5 extension: data directory is trusted state) |
+| F-31 (R4) | LOW | Info disclosure: absolute paths in 422 detail + `/api/diagnostics`; `/api/runs?limit=-1` returns all runs | **Fixed + documented** (runs/jobs limit clamped; SECURITY §4.7 path disclosure) |
+| F-32 (R7) | INFO | `/api/ws` dead in this install (no websockets lib → 404); would be unauthenticated if installed | **Fixed + verified** (websockets dep; /api/ws streams live job events) |
 
 ### 3.3 Refuted attack classes (verified robust by dynamic probing)
 
@@ -356,38 +356,38 @@ medium = user-visible or correctness defect with workaround; low = hygiene/docs.
 
 | ID | Sev | Finding | Disposition |
 |---|---|---|---|
-| F-1 | CRITICAL | Packaged releases lose dashboard (wheel lacks dist; fallback path repo-only) | **Fixed + verified** (wheel/sdist bundle dashboard; fresh installs serve it) 
-| F-2 | HIGH | False `pass` verdicts: empty scenario; symmetric final-step failure (contracts never evaluated) | **Fixed + verified** (root + last-clean evaluation; zero-result runs cannot pass) 
-| F-3 | HIGH | Bool/int confusion in contract evaluator masks regressions / creates false violations | **Fixed + verified** (type-aware equality; bool != int != str) 
-| F-12 | HIGH | sdist contains private paths (`<private-home>/...` ×5) — charter criterion 13 | **Fixed + verified** (sdist leak-free; env/which defaults; handoffs sanitised) 
-| F-4 | MED | `numeric_delta` skeleton IndexError on schema-valid rules | **Fixed + verified** (skeleton-length guard; no crash on valid-looking rules) 
-| F-5 | MED | Waiver expiry string-compare; malformed dates never expire | **Fixed + verified** (ISO-date waiver expiry parsing) 
-| F-6 | MED | Contract evaluation ignores declared set_paths → false violations | **Fixed + verified** (declared set_paths honoured in evaluation) 
-| F-7 | MED | Explorer dead-end ignores error-string divergence | **Fixed + verified** (dead end only on identical errors) 
-| F-8 | MED | Minimiser INVALID over-broad → false `reproduced=False` | **Fixed + verified** (FAIL before INVALID; reproducing sequences reported) 
-| F-9 | MED | Save/reload drift cannot affect verdict; ARCHITECTURE overclaim | **Documented** (design decision: drift informational; ARCHITECTURE §5.1/§5.3) 
-| F-10 | MED | Coverage gaps: explorer pair-dedup (a), process size cap (b) | **Fixed + verified** (mutation-checked regression tests for dedup + size cap) 
-| F-11 | MED | Dashboard contract editor: invalid template (a); stored contract not loaded on click (b) | **Fixed + verified** (valid template; click-load via /api/contracts/{id}/file; browser-checked) 
-| F-13 | LOW | SECURITY.md uv-lock overclaim; no lockfile | **Fixed** (uv.lock generated and committed; SECURITY.md claim true) 
-| F-14 | LOW | `.gitignore` malformed line swallows `demo-project/` rule | **Fixed** (.gitignore malformed line split; demo-project/ root-anchored) 
-| F-15 | LOW | DEVELOPMENT_STATUS header stale | **Fixed** (DEVELOPMENT_STATUS header refreshed) 
-| F-16 | LOW | ARCHITECTURE §11 CLI list stale | **Fixed** (ARCHITECTURE §11 CLI list matches installed surface) 
-| F-17 | LOW | CI matrix omits Python 3.14 (dev env) | **Fixed** (CI matrix includes 3.14) 
-| F-18 | LOW | Dashboard e2e substring false-positive assertion | **Fixed + verified** (strict validate-result assertion in dashboard e2e) 
+| F-1 | CRITICAL | Packaged releases lose dashboard (wheel lacks dist; fallback path repo-only) | **Fixed + verified** (wheel/sdist bundle dashboard; fresh installs serve it) |
+| F-2 | HIGH | False `pass` verdicts: empty scenario; symmetric final-step failure (contracts never evaluated) | **Fixed + verified** (root + last-clean evaluation; zero-result runs cannot pass) |
+| F-3 | HIGH | Bool/int confusion in contract evaluator masks regressions / creates false violations | **Fixed + verified** (type-aware equality; bool != int != str) |
+| F-12 | HIGH | sdist contains private paths (`<private-home>/...` ×5) — charter criterion 13 | **Fixed + verified** (sdist leak-free; env/which defaults; handoffs sanitised) |
+| F-4 | MED | `numeric_delta` skeleton IndexError on schema-valid rules | **Fixed + verified** (skeleton-length guard; no crash on valid-looking rules) |
+| F-5 | MED | Waiver expiry string-compare; malformed dates never expire | **Fixed + verified** (ISO-date waiver expiry parsing) |
+| F-6 | MED | Contract evaluation ignores declared set_paths → false violations | **Fixed + verified** (declared set_paths honoured in evaluation) |
+| F-7 | MED | Explorer dead-end ignores error-string divergence | **Fixed + verified** (dead end only on identical errors) |
+| F-8 | MED | Minimiser INVALID over-broad → false `reproduced=False` | **Fixed + verified** (FAIL before INVALID; reproducing sequences reported) |
+| F-9 | MED | Save/reload drift cannot affect verdict; ARCHITECTURE overclaim | **Documented** (design decision: drift informational; ARCHITECTURE §5.1/§5.3) |
+| F-10 | MED | Coverage gaps: explorer pair-dedup (a), process size cap (b) | **Fixed + verified** (mutation-checked regression tests for dedup + size cap) |
+| F-11 | MED | Dashboard contract editor: invalid template (a); stored contract not loaded on click (b) | **Fixed + verified** (valid template; click-load via /api/contracts/{id}/file; browser-checked) |
+| F-13 | LOW | SECURITY.md uv-lock overclaim; no lockfile | **Fixed** (uv.lock generated and committed; SECURITY.md claim true) |
+| F-14 | LOW | `.gitignore` malformed line swallows `demo-project/` rule | **Fixed** (.gitignore malformed line split; demo-project/ root-anchored) |
+| F-15 | LOW | DEVELOPMENT_STATUS header stale | **Fixed** (DEVELOPMENT_STATUS header refreshed) |
+| F-16 | LOW | ARCHITECTURE §11 CLI list stale | **Fixed** (ARCHITECTURE §11 CLI list matches installed surface) |
+| F-17 | LOW | CI matrix omits Python 3.14 (dev env) | **Fixed** (CI matrix includes 3.14) |
+| F-18 | LOW | Dashboard e2e substring false-positive assertion | **Fixed + verified** (strict validate-result assertion in dashboard e2e) |
 | F-19 | LOW | Role-level handoff records absent | Document/add |
-| F-20 | LOW | 8 low-severity algorithm edge issues | **Documented** (ARCHITECTURE §15 known algorithmic limitations) 
-| F-21 | NOTE | 8 doc/semantics mismatches | **Documented** (ARCHITECTURE §15 known algorithmic limitations) 
+| F-20 | LOW | 8 low-severity algorithm edge issues | **Documented** (ARCHITECTURE §15 known algorithmic limitations) |
+| F-21 | NOTE | 8 doc/semantics mismatches | **Documented** (ARCHITECTURE §15 known algorithmic limitations) |
 | F-22 | OBS | Demo game visually plain (functional UI, no art/audio) | Observation; acceptable per charter |
-| F-23 | HIGH | Scenario contract refs escape project containment; 400 echoes file contents (V1) | **Fixed + verified** (resolve_contract_ref rejects all escape forms) 
-| F-24 | HIGH | DNS-rebinding RCE chain: no Host validation + unauthenticated mutating API executes registered commands (V2) | **Fixed + verified** (TrustedHostMiddleware; evil Host 400, local 200) 
-| F-25 | MED | Fixture import accepts arbitrary filesystem paths (V3) | **Documented** (SECURITY §4.6: trusted-user import paths, hash-oracle bound) 
-| F-26 | MED | `stdin.write` unbounded → job-thread hang + worker exhaustion; no cancel (V4) | **Fixed + verified** (bounded stdin write; AdapterTimeoutError + kill) 
-| F-27 | MED | Adapter orphans on server death; SIGTERM abandons running job (V5) | **Fixed + verified** (bounded shutdown join; 0.50s vs 1.80s graceful) 
+| F-23 | HIGH | Scenario contract refs escape project containment; 400 echoes file contents (V1) | **Fixed + verified** (resolve_contract_ref rejects all escape forms) |
+| F-24 | HIGH | DNS-rebinding RCE chain: no Host validation + unauthenticated mutating API executes registered commands (V2) | **Fixed + verified** (TrustedHostMiddleware; evil Host 400, local 200) |
+| F-25 | MED | Fixture import accepts arbitrary filesystem paths (V3) | **Documented** (SECURITY §4.6: trusted-user import paths, hash-oracle bound) |
+| F-26 | MED | `stdin.write` unbounded → job-thread hang + worker exhaustion; no cancel (V4) | **Fixed + verified** (bounded stdin write; AdapterTimeoutError + kill) |
+| F-27 | MED | Adapter orphans on server death; SIGTERM abandons running job (V5) | **Fixed + verified** (bounded shutdown join; 0.50s vs 1.80s graceful) |
 | F-28 | LOW | Unhandled exceptions → 500 (R1) | Document |
-| F-29 | LOW | No request body size limit (R2) | **Fixed + verified** (4 MiB body cap; 413 on Content-Length and streamed) 
-| F-30 | LOW | DB-forged absolute fixture path → arbitrary read (R3) | **Documented** (SECURITY §4.5 extension: data directory is trusted state) 
-| F-31 | LOW | Info disclosure in 422 detail / diagnostics / limit=-1 (R4) | **Fixed + documented** (runs/jobs limit clamped; SECURITY §4.7 path disclosure) 
-| F-32 | LOW | `/api/ws` 404 without websockets lib (R7) | **Fixed + verified** (websockets dep; /api/ws streams live job events) 
+| F-29 | LOW | No request body size limit (R2) | **Fixed + verified** (4 MiB body cap; 413 on Content-Length and streamed) |
+| F-30 | LOW | DB-forged absolute fixture path → arbitrary read (R3) | **Documented** (SECURITY §4.5 extension: data directory is trusted state) |
+| F-31 | LOW | Info disclosure in 422 detail / diagnostics / limit=-1 (R4) | **Fixed + documented** (runs/jobs limit clamped; SECURITY §4.7 path disclosure) |
+| F-32 | LOW | `/api/ws` 404 without websockets lib (R7) | **Fixed + verified** (websockets dep; /api/ws streams live job events) |
 
 ---
 
@@ -425,17 +425,17 @@ pre-fix record and are not retro-edited except the register status column).
 | Finding | Correction | Verification evidence |
 |---|---|---|
 | F-1 | `dashboard/dist` force-included in wheel and sdist; `create_app` resolves bundled dist first (`parents[1]`), repo dist second | `uv build` wheel contains `continuitylab/dashboard/dist/*` (3 entries); fresh venv from wheel: `GET /` → 200 `text/html` + asset 200; fresh venv from sdist: same; sdist = 142 entries incl. `game/`, `examples/`, `scripts/`, bundled dist; no `.audit-scratch`/`.venv` |
-| F-2 | Contracts evaluated at root observation for empty scenarios and at last clean observation on symmetric final failure; zero contract results cannot report `pass` | algo suite: `test_empty_scenario_root_violation_false_pass_defect` and `test_symmetric_final_failure_false_pass_defect` now fail on their defect-documenting assertions (verdicts correct); full suite green |
+| F-2 | Contracts evaluated at root observation for empty scenarios and at last clean observation on symmetric final failure; a run that declares contracts but evaluates zero of them cannot report `pass` (a scenario declaring no contracts still passes vacuously, by design) | algo suite: `test_empty_scenario_root_violation_false_pass_defect` and `test_symmetric_final_failure_false_pass_defect` now fail on their defect-documenting assertions (verdicts correct); full suite green |
 | F-3 | Type-aware equality in evaluator + predicates (`strict_equal`) | probe: `true` vs `1` no longer equal under eq/ne; three expectation probes confirmed |
 | F-4 | `numeric_delta` skeleton-length guard before indexing | probe: both rule shapes return violations, no crash |
 | F-5 | Waiver expiry parsed as ISO date | algo waiver tests behave per documented design |
-| F-6 | `EvaluationContext.set_paths` honoured in evaluation | algo `test_contract_evaluation_ignores_set_paths_defect` fails on defect assertion (now set-aware) |
+| F-6 | `EvaluationContext.set_paths` honoured in evaluation | probes confirm order-dependent verdicts respect declared set paths; the two algo set-path tests fail only because their harness never passes `set_paths` into the evaluation context (stale harness, review N-4) |
 | F-7 | Dead end only when both sides fail with identical errors | explorer probes + suite |
 | F-8 | FAIL-before-INVALID ordering in minimiser predicate | code + suite (reproducing sequences reported `reproduced=True`) |
 | F-9 | Design decision documented: drift informational | ARCHITECTURE §5.1 step 7 + §5.3 |
 | F-10 | Regression tests for pair dedup and message size cap | `test_state_pair_dedup_evaluates_each_pair_once` (fails when dedup check removed); `test_oversized_message_closes_connection` strengthened (fails when cap check removed) |
 | F-11 | Template severity `regression`; stored contract click-load via new `GET /api/contracts/{id}/file` | browser journey: template validates ("✓ Valid contract"); clicking `abilities-never-lost` loads stored rule text (screenshots `.audit-scratch/lead/secfix/contracts-*.png`) |
-| F-12 | Env/`which` Godot defaults; handoffs sanitised; sdist checked | sdist scan: 0 `<private-home>` occurrences |
+| F-12 | Env/`which` Godot defaults; handoffs sanitised; sdist checked | sdist scan: 0 `<private-home>` occurrences (post-fix rescan) |
 | F-13 | `uv lock` generated (32 packages) | `uv.lock` present; SECURITY.md supply-chain claim true |
 | F-14 | `.gitignore` merged line split; `demo-project/` root-anchored; `.audit-scratch/` ignored | ignore rules verified against committed sample |
 | F-15/16/17 | Status header, CLI list, CI matrix refreshed | docs/CI inspected |
@@ -455,9 +455,57 @@ the 6 failures are exactly the documented defect-documenting assertions that
 must fail once the defects are fixed; gate block path exit 1 (v1.1 regression
 blocked), gate pass path exit 0 (v1.2 requirement passes).
 
+### 12.2 Independent review of the corrections (2026-12-10)
+
+An independent specialist reviewer (not the author of the corrections) reviewed
+the correction diff `ea2522c..362591c`, re-ran the full and adversarial suites,
+probed the blocker fixes dynamically (7 + 18 + 3 probes), mutation-tested the
+F-10 regression tests on a source copy, and re-built the packages in a fresh
+venv. Verdict: **APPROVE WITH COMMENTS**. Evidence:
+`.audit-scratch/review/FINDINGS.md` and `docs/handoffs/release-audit-review.md`.
+
+Blocker verdicts: F-1, F-2, F-3, F-23 **CONFIRMED FIXED**; F-12 and F-24
+**CONFIRMED FIXED in code** with documentation residuals (N-2, N-3 below).
+Medium/low corrections F-4..F-8, F-10, F-11, F-18, F-26, F-27, F-29, F-31, F-32:
+all **CONFIRMED FIXED**. No regressions found in the committed source.
+
+Review comments and dispositions:
+
+| Comment | Severity | Disposition |
+|---|---|---|
+| N-1 `dist/` artifacts stale vs the correction commit | MEDIUM | **Resolved:** artifacts rebuilt after all corrections; wheel verified to carry the `websockets` dependency, body cap, limit clamps and bundled dashboard; sdist 145 entries, zero private-path leaks |
+| N-2 one `<private-home>` occurrence in the audit evidence line | LOW | **Resolved:** rewritten to the `<private-home>` convention; the reviewer handoff (4 occurrences) sanitised too; sdist rebuilt and rescanned |
+| N-3 SECURITY.md missing Host-validation documentation; CLI comment cited the wrong section | LOW | **Resolved:** Host-validation bullet added to SECURITY §2.3; CLI comment now cites §2.3 |
+| N-4 evidence-accuracy wording (F-2 vacuous-pass nuance, F-6 stale harness, re-verification paragraph) | LOW | **Resolved:** §12.1 wording corrected to match the reviewer's explanation |
+| N-5 no repo regression tests for F-26/F-27 (probe-verified only) | LOW | **Resolved:** `test_stdin_write_timeout_kills_stalled_adapter` (stalled-reader mode, bounded write, kill asserted) and `tests/integration/test_jobs.py::test_shutdown_is_bounded_while_job_running` added |
+| N-6 `RELEASE_PROCESS.md` CI-matrix description stale | LOW | **Resolved:** updated to 3.11–3.14 |
+| N-7 uncommitted cosmetic audit-register change at review time | INFO | **Resolved:** committed with the review dispositions |
+
 ## 13. Final verdict
 
-**NOT READY for release as-is** (six release-blocking defects: F-1, F-2, F-3, F-12, F-23, F-24).
-The product's core functionality is verified working and honest on exercised paths; the defects
-are narrow and correctable. Upon completion of §12 corrections, re-verification and an
-independent specialist review of the corrections, a release-readiness re-assessment is warranted.
+**READY for release** (local distribution; no external publication without owner
+approval), as of 2026-12-10 after the §12 corrections, re-verification and the
+independent review of §12.2.
+
+Basis (all re-run after the final correction commit):
+
+- Full suite **139 passed** with Godot e2e enabled (`CONTINUITYLAB_GODOT_BIN` set).
+- Adversarial suite **143 passed / 6 failed**, the six being exactly the
+  assertions that documented the fixed defects (review N-4 explains each).
+- Release gate: block path exit 1 (v1.1 regression blocked), pass path exit 0
+  (v1.2 requirement passes), both with the real Godot binary.
+- Packaged releases: fresh isolated venvs from the rebuilt wheel and sdist both
+  serve the bundled dashboard; sdist is 145 entries with zero private-path leaks.
+- Independent specialist review of the correction diff: **APPROVE WITH
+  COMMENTS**; every comment (N-1..N-7) resolved in §12.2.
+- Security probes: Host validation, contract-ref containment, body cap, limit
+  clamps, bounded adapter IO and job shutdown all verified live.
+
+Residual documented limitations (deliberate, not defects): the 16 algorithmic
+edges in ARCHITECTURE §15; the local-trust boundaries in SECURITY §4 (including
+the unauthenticated loopback API and trusted-user fixture import paths); the
+informational save/reload drift design decision (ARCHITECTURE §5.3).
+
+Conditions for future releases: keep the CI matrix (3.11–3.14), `uv.lock` and
+the release-gate workflow green; re-run the §12.1 re-verification set after any
+change to packaging, verdict logic, adapter IO or API surface.

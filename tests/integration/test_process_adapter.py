@@ -45,6 +45,11 @@ for line in sys.stdin:
     method = req.get("method")
     if method == "hello":
         send(hello_result(rid))
+        if MODE == "stall":
+            # Answer hello, then never read stdin again: the supervisor's
+            # bounded stdin write must expire and kill the process
+            # (RELEASE_AUDIT F-26 regression guard).
+            time.sleep(3600)
         continue
     if method == "terminate":
         send({"cl_protocol": 1, "type": "response", "id": rid, "ok": True, "result": {}})
@@ -147,5 +152,29 @@ def test_error_envelope_raises_adapter_error(tmp_path):
         with pytest.raises(AdapterError) as exc_info:
             adapter.request("health")
         assert "E_CL_TEST" in str(exc_info.value)
+    finally:
+        adapter.kill()
+
+def test_stdin_write_timeout_kills_stalled_adapter(tmp_path):
+    script = tmp_path / "fake_stall.py"
+    script.write_text(FAKE_ADAPTER_SRC)
+    adapter = ProcessAdapter(
+        [sys.executable, str(script)],
+        workdir=tmp_path,
+        env={"FAKE_MODE": "stall"},
+        startup_timeout=10.0,
+        request_timeout=5.0,
+        shutdown_timeout=2.0,
+        stdin_write_timeout=0.5,
+        name="fake-stall",
+    )
+    adapter.start()
+    try:
+        with pytest.raises(AdapterTimeoutError) as exc:
+            # 300 KB payload exceeds the OS pipe buffer; a stalled reader
+            # blocks the write until the bounded write timeout expires.
+            adapter.request("health", {"pad": "x" * 300_000})
+        assert "stdin" in str(exc.value)
+        assert adapter._proc.poll() is not None, "stalled adapter not killed"
     finally:
         adapter.kill()

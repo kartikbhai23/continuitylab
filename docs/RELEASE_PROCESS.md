@@ -22,7 +22,7 @@ continuitylab demo --dir /tmp/rel-demo --force  # end-to-end detection sanity (e
 
 The CI workflows mirror these steps:
 
-- `.github/workflows/ci.yml` — pytest matrix (3.11–3.13), dashboard build, package build.
+- `.github/workflows/ci.yml` — pytest matrix (3.11–3.14), dashboard build, package build.
 - `.github/workflows/release-gate.yml` — the compatibility release gate: scaffolds a
   project whose candidate carries a deliberate regression and asserts `continuitylab gate`
   **blocks** it (non-zero exit), plus a detection self-test.

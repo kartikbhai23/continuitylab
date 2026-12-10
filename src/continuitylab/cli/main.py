@@ -733,7 +733,7 @@ def serve(project: Path, host: str, port: int) -> None:
     allowed = list(DEFAULT_ALLOWED_HOSTS)
     if host not in ("127.0.0.1", "localhost", "::1", "[::1]", "0.0.0.0"):
         # Operator explicitly bound a non-loopback address: allow its Host
-        # header so legitimate access keeps working (see SECURITY.md §2.2).
+        # header so legitimate access keeps working (see SECURITY.md §2.3).
         allowed.append(host)
     try:
         app = create_app(project, allowed_hosts=allowed)

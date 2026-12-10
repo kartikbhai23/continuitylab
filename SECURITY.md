@@ -52,6 +52,11 @@ Launching a game binary executes arbitrary code. ContinuityLab's position:
 - The API/dashboard binds `127.0.0.1` by default. Rebonding to other interfaces is
   an explicit, documented configuration decision that exposes engine control to the
   network; the settings UI warns about it.
+- **Host-header validation:** the API rejects requests whose `Host` header is
+  not an allowed local name (`localhost`, `127.0.0.1`, `[::1]`, plus any
+  explicitly bound non-loopback address) with `400` before routing. This blocks
+  DNS-rebinding attacks that would otherwise let a remote page drive the
+  unauthenticated loopback API (RELEASE_AUDIT F-24).
 - No telemetry, no update checks, no external AI services, no analytics.
 
 ## 3. Data handling

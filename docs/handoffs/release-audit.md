@@ -66,7 +66,7 @@ an independent specialist review of the corrections. Audit record: `RELEASE_AUDI
 ## Test results (commands)
 
 - `CONTINUITYLAB_GODOT_BIN=<godot> LIBGL_ALWAYS_SOFTWARE=1 .venv/bin/python -m pytest -q`
-  → 137 passed.
+  → 139 passed (includes F-26/F-27 regression tests added after review).
 - `.venv/bin/python -m pytest .audit-scratch/algo -q` → 143 passed, 6 failed
   (by-design defect-documenting assertions).
 - `continuitylab gate --project .audit-scratch/lead/gate-proj` → exit 1 (block);
@@ -77,8 +77,9 @@ an independent specialist review of the corrections. Audit record: `RELEASE_AUDI
 
 ## Unresolved issues
 
-- Independent specialist review of the correction diff was requested at the end
-  of this span; its findings (if any) must be folded into `RELEASE_AUDIT.md` §13.
+- Independent specialist review completed: APPROVE WITH COMMENTS; all seven
+  comments (N-1..N-7) resolved and recorded in `RELEASE_AUDIT.md` §12.2. Final
+  verdict in §13: READY for release (local distribution).
 - Documented limitations in ARCHITECTURE §15 remain open by decision, not defect.
 
 ## Exact next steps
@@ -93,4 +94,5 @@ an independent specialist review of the corrections. Audit record: `RELEASE_AUDI
 
 - **Verified:** all items under Test results above; blocker corrections F-1..F-3,
   F-12, F-23, F-24 and medium corrections F-4..F-8, F-10, F-11, F-18.
-- **Unfinished:** none in code; review fold-in and final verdict sign-off pending.
+- **Unfinished:** none. Final verdict: READY for release (local distribution;
+  no publication without owner approval).
