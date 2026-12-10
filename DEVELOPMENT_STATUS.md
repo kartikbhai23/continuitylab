@@ -1,6 +1,6 @@
 # DEVELOPMENT_STATUS.md — Live project status
 
-**Last updated:** 2026-12-10T18:45+05:30 (independent release audit complete — see `RELEASE_AUDIT.md`; six release-blocking defects fixed and re-verified: dashboard packaging, false-pass verdicts, bool/int equality, private paths in sdist, contract-ref containment, Host validation; medium/low corrections applied; independent specialist review of the correction diff pending)
+**Last updated:** 2026-12-10T19:40+05:30 (published as public alpha: MIT-licensed public GitHub repository `kaykriz/continuitylab`, tag `v0.1.0-alpha` with wheel+sdist release assets; independent specialist review of the correction diff complete — APPROVE WITH COMMENTS, all comments resolved; see `RELEASE_AUDIT.md` §12.2 and §13)
 **Updated by:** orchestrator at every verified increment.
 
 Legend: ✅ verified complete · 🚧 in progress · ⏳ pending · ❓ uncertain/needs evidence
