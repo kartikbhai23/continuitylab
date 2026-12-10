@@ -89,7 +89,7 @@ def served_project(tmp_path_factory):
     save.write_bytes(b"DASH-E2E-SAVE")
 
     app = create_app(proj_dir)
-    client = TestClient(app)
+    client = TestClient(app, base_url="http://127.0.0.1")
     client.post("/api/fixtures/import", json={
         "path": str(save), "fixture_id": "save-001", "game_version_id": "game-1.0",
         "schema_version": "1", "description": "e2e save", "tags": ["e2e"]})
@@ -160,7 +160,10 @@ def test_dashboard_renders_with_real_data(served_project):
 
         page.goto(base + "/#/contracts", wait_until="networkidle")
         page.wait_for_timeout(900)
-        assert page.locator("text=Valid contract").count() >= 1
+        # Strict: the success banner reads "✓ Valid contract"; a substring match
+        # on "Valid contract" would also hit "invalid contract file" errors.
+        result_text = page.locator(".validate-result").inner_text()
+        assert "Valid contract" in result_text and "invalid" not in result_text.lower()
 
         page.goto(base + "/#/settings", wait_until="networkidle")
         page.wait_for_timeout(400)

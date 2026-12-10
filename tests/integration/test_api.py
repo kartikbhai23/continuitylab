@@ -73,7 +73,7 @@ def client(tmp_path: Path):
     services.close()
 
     app = create_app(project_dir)
-    with TestClient(app) as c:
+    with TestClient(app, base_url="http://127.0.0.1") as c:
         yield c
 
 

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import queue
 import threading
+import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
@@ -56,6 +57,7 @@ class JobManager:
         self._lock = threading.Lock()
         self._executor = ThreadPoolExecutor(max_workers=max_workers)
         self._subscribers: list[queue.Queue] = []
+        self._running: set[threading.Thread] = set()
 
     # -- job lifecycle --------------------------------------------------------
 
@@ -66,22 +68,29 @@ class JobManager:
             self._order.append(job.job_id)
 
         def _run() -> None:
-            job.status = "running"
-            job.started_at = utc_now_iso()
-            self._broadcast({"type": "job_status", "job_id": job.job_id, "status": "running"})
+            me = threading.current_thread()
+            with self._lock:
+                self._running.add(me)
             try:
-                result = fn(job)
-                job.result = result
-                job.status = "succeeded"
-            except Exception as exc:  # noqa: BLE001 - surfaced to the client
-                job.error = f"{type(exc).__name__}: {exc}"
-                job.status = "failed"
+                job.status = "running"
+                job.started_at = utc_now_iso()
+                self._broadcast({"type": "job_status", "job_id": job.job_id, "status": "running"})
+                try:
+                    result = fn(job)
+                    job.result = result
+                    job.status = "succeeded"
+                except Exception as exc:  # noqa: BLE001 - surfaced to the client
+                    job.error = f"{type(exc).__name__}: {exc}"
+                    job.status = "failed"
+                finally:
+                    job.finished_at = utc_now_iso()
+                    self._broadcast(
+                        {"type": "job_status", "job_id": job.job_id, "status": job.status,
+                         "error": job.error}
+                    )
             finally:
-                job.finished_at = utc_now_iso()
-                self._broadcast(
-                    {"type": "job_status", "job_id": job.job_id, "status": job.status,
-                     "error": job.error}
-                )
+                with self._lock:
+                    self._running.discard(me)
 
         self._executor.submit(_run)
         return job
@@ -125,5 +134,16 @@ class JobManager:
                 # Drop for slow consumers; the client can refetch job state.
                 pass
 
-    def shutdown(self) -> None:
-        self._executor.shutdown(wait=False)
+    def shutdown(self, timeout: float = 10.0) -> None:
+        """Stop accepting work, cancel queued jobs and wait (bounded) for
+        running ones so their adapter sessions are closed cleanly instead of
+        being orphaned by process exit (SECURITY.md §4.4)."""
+        self._executor.shutdown(wait=False, cancel_futures=True)
+        deadline = time.monotonic() + timeout
+        while True:
+            with self._lock:
+                running = [t for t in self._running if t.is_alive()]
+            if not running or time.monotonic() >= deadline:
+                return
+            for thread in running:
+                thread.join(timeout=max(0.0, deadline - time.monotonic()))

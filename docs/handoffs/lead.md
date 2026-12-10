@@ -13,7 +13,7 @@ requires explicit owner approval (AGENTS.md rule 9) — and any owner-requested 
 ## Completed work
 
 - [x] Environment verified: Python 3.14.4, Node 24.22.3, Godot 4.7.2 stable at
-  `<private-home>/AI/tools/godot-4.7.2/godot`, uv 0.13.13, Blender, FFmpeg, SearXNG :8888.
+  `$CONTINUITYLAB_GODOT_BIN`, uv 0.13.13, Blender, FFmpeg, SearXNG :8888.
 - [x] Repo skeleton + git init (branch `main`) + `.gitignore` + pyproject (uv, hatchling).
 - [x] Foundational docs: README, PROJECT_CHARTER, ARCHITECTURE, ROADMAP, AGENTS.md
   (incl. mandatory handoff policy), SECURITY, CONTRIBUTING, CHANGELOG, LICENSE (MIT),

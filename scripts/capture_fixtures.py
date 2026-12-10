@@ -28,7 +28,7 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-GODOT = os.environ.get("CONTINUITYLAB_GODOT_BIN", "<private-home>/AI/tools/godot-4.7.2/godot")
+GODOT = os.environ.get("CONTINUITYLAB_GODOT_BIN") or shutil.which("godot") or ""
 BUILD = REPO / "build"
 FIXTURES = REPO / "examples" / "demo-project" / "fixtures"
 MATERIALISE = REPO / "scripts" / "materialise_versions.sh"

@@ -19,7 +19,7 @@ from typing import Any
 import click
 
 from ..config import Project
-from ..contracts.schema import load_contract_file
+from ..contracts.schema import load_contract_file, resolve_contract_ref
 from ..core.errors import (
     AdapterError,
     ConfigError,
@@ -355,9 +355,7 @@ def run(scenario_file: Path, contract_files: tuple, project: Path, keep_workdir:
                 contract_data.append(data)
         else:
             for ref in scenario.contracts:
-                path = Path(ref)
-                if not path.is_absolute():
-                    path = project / "contracts" / ref
+                path = resolve_contract_ref(project / "contracts", ref)
                 if not path.is_file():
                     _fail(f"contract not found: {ref}")
                 data = _read_json_file(path)
@@ -586,9 +584,7 @@ def gate(project: Path, as_json: bool) -> None:
             scenario = Scenario.model_validate(scenario_data)
             contracts = []
             for ref in scenario.contracts:
-                cpath = Path(ref)
-                if not cpath.is_absolute():
-                    cpath = services.project.contracts_dir / ref
+                cpath = resolve_contract_ref(services.project.contracts_dir, ref)
                 contracts.append(load_contract_file(_read_json_file(cpath)))
             record = services.orchestrator.run_scenario(
                 scenario, contracts, run_id=services.new_run_id()
@@ -665,9 +661,7 @@ def explore(scenario_file: Path, contract_files: tuple, project: Path, keep_work
                 contracts.append(load_contract_file(_read_json_file(path)))
         else:
             for ref in scenario.contracts:
-                path = Path(ref)
-                if not path.is_absolute():
-                    path = project / "contracts" / ref
+                path = resolve_contract_ref(project / "contracts", ref)
                 if not path.is_file():
                     _fail(f"contract not found: {ref}")
                 contracts.append(load_contract_file(_read_json_file(path)))
@@ -734,9 +728,15 @@ def serve(project: Path, host: str, port: int) -> None:
     import uvicorn
 
     from ..api import create_app
+    from ..api.app import DEFAULT_ALLOWED_HOSTS
 
+    allowed = list(DEFAULT_ALLOWED_HOSTS)
+    if host not in ("127.0.0.1", "localhost", "::1", "[::1]", "0.0.0.0"):
+        # Operator explicitly bound a non-loopback address: allow its Host
+        # header so legitimate access keeps working (see SECURITY.md §2.2).
+        allowed.append(host)
     try:
-        app = create_app(project)
+        app = create_app(project, allowed_hosts=allowed)
     except ConfigError as exc:
         _fail(str(exc))
         raise

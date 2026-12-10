@@ -26,6 +26,8 @@ dependencies = [
     "click>=8.1",
     "rich>=13.0",
     "httpx>=0.27",
+    # WebSocket transport for uvicorn's /api/ws job-event stream (RELEASE_AUDIT F-32).
+    "websockets>=12",
 ]
 
 [project.optional-dependencies]
@@ -47,6 +49,46 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/continuitylab"]
+
+# Ship the built dashboard inside the wheel so `pip install continuitylab`
+# serves the UI, not just the API (RELEASE_AUDIT F-1). dashboard/dist is
+# gitignored, so force-include it explicitly.
+[tool.hatch.build.targets.wheel.force-include]
+"dashboard/dist" = "continuitylab/dashboard/dist"
+
+# The sdist must carry the built dashboard too: wheels built from the sdist
+# (e.g. `pip install` from source) need it for the wheel force-include above.
+# Explicit include list: deterministic contents, no scratch/venv/build dirs.
+[tool.hatch.build.targets.sdist]
+include = [
+  "src",
+  "game",
+  "scripts",
+  "tests",
+  "docs",
+  "examples",
+  ".github",
+  "dashboard",
+  "*.md",
+  "pyproject.toml",
+  "LICENSE",
+]
+exclude = [
+  ".audit-scratch",
+  ".venv",
+  "build",
+  "node_modules",
+  ".uv-cache",
+  ".npm-cache",
+  ".npm-logs",
+  "htmlcov",
+  ".coverage",
+  "*.sqlite3",
+  "data",
+]
+
+[tool.hatch.build.targets.sdist.force-include]
+"dashboard/dist" = "dashboard/dist"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

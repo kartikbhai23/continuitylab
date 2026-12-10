@@ -68,7 +68,7 @@ against the real materialised Godot builds. No outstanding work on task-1.**
 
 ## M1 results — WORKING stdin/stdout approach (VERIFIED)
 
-Godot binary: `4.7.2.stable.official.ed1daf0bf` at `<private-home>/AI/tools/godot-4.7.2/godot`.
+Godot binary: `4.7.2.stable.official.ed1daf0bf` at `$CONTINUITYLAB_GODOT_BIN`.
 
 ### What works (verified empirically)
 
@@ -114,7 +114,7 @@ Godot binary: `4.7.2.stable.official.ed1daf0bf` at `<private-home>/AI/tools/godo
 ### Exact working command line (adapter mode)
 
 ```
-XDG_DATA_HOME=<writable-dir> <private-home>/AI/tools/godot-4.7.2/godot \
+XDG_DATA_HOME=<writable-dir> "$CONTINUITYLAB_GODOT_BIN" \
   --headless --no-header --path <project_dir> -- --adapter
 ```
 

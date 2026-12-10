@@ -1,6 +1,6 @@
 # DEVELOPMENT_STATUS.md — Live project status
 
-**Last updated:** 2026-12-10T15:05+05:30 (Milestones 2–5 verified: engine, Godot demo, API, dashboard; hardening + release prep remain)
+**Last updated:** 2026-12-10T18:45+05:30 (independent release audit complete — see `RELEASE_AUDIT.md`; six release-blocking defects fixed and re-verified: dashboard packaging, false-pass verdicts, bool/int equality, private paths in sdist, contract-ref containment, Host validation; medium/low corrections applied; independent specialist review of the correction diff pending)
 **Updated by:** orchestrator at every verified increment.
 
 Legend: ✅ verified complete · 🚧 in progress · ⏳ pending · ❓ uncertain/needs evidence

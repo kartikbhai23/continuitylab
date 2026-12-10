@@ -173,8 +173,9 @@ Full specification: [`docs/ADAPTER_PROTOCOL.md`](docs/ADAPTER_PROTOCOL.md).
    `observe_state` (canonical observations + state hash).
 6. Compare: per-step observation alignment → **first meaningful divergence**;
    full-document diff tree.
-7. Evaluate contracts (baseline vs candidate observations, plus save/reload
-   observations where requested).
+7. Evaluate contracts against baseline vs candidate observations. Save/reload
+   drift is recorded in reproducibility metadata but, by design, never affects
+   contract verdicts (see §5.3).
 8. Classify each violated rule: `regression` or `waived_intentional_change`.
 9. Persist run record (SQLite + `runs/<run_id>/` JSON artifacts) and generate
    reports.
@@ -193,7 +194,10 @@ Full specification: [`docs/ADAPTER_PROTOCOL.md`](docs/ADAPTER_PROTOCOL.md).
 
 Every run records: tool version, configuration hash, fixture hashes, adapter
 `hello` payloads (engine/game versions, capabilities), seeds, timestamps, action
-sequence, and per-step observation hashes. Reports include a reproduction recipe
+sequence, and per-step observation hashes. Save/reload drift detected by the
+optional post-run reload check is recorded here as informational metadata only:
+contract verdicts are decided on live observations, so drift can never flip a
+verdict (deliberate design decision, RELEASE_AUDIT F-9). Reports include a reproduction recipe
 (versions + fixture + actions) sufficient to re-execute the investigation.
 
 ## 6. Behavioural contracts
@@ -275,9 +279,10 @@ and export of fixture bundles for sharing (hash-manifested, traversal-safe).
 
 ## 11. CLI and automation
 
-`continuitylab` (click) with subcommands: `init`, `version`, `fixture`,
-`contract`, `scenario`, `run`, `compare`, `explore`, `minimise`, `report`,
-`gate`, `serve`, `demo`. Stable exit codes:
+`continuitylab` (click) top-level commands: `init`, `hello`, `version`,
+`fixture`, `validate` (subcommands `contract`, `scenario`), `run` (with
+`--minimise` for ddmin reduction of failing sequences), `explore`, `gate`,
+`report`, `bundle`, `serve`, `demo`. Stable exit codes:
 
 | Code | Meaning |
 |---|---|
@@ -338,3 +343,44 @@ See [SECURITY.md](SECURITY.md). Summary of boundaries:
 | Game/adapter | Godot 4.7 + GDScript | Installed engine; ADR-0004 |
 | Tests | pytest (+ Playwright optional) | ADR-0006 |
 | Packaging | hatchling + uv | Reproducible installs |
+
+## 15. Known algorithmic limitations (documented, not fixed)
+
+These edges were found by adversarial review (RELEASE_AUDIT F-20/F-21) and are
+deliberately documented rather than fixed, to keep the rule engine small and
+auditable. None affects the demo game or the gate's declared requirements.
+
+Canonicalisation and evaluation:
+
+1. Mixed-type dict keys that stringify alike (e.g. `1` and `"1"`) collide in
+   canonical form; the later key wins.
+2. Integral-float normalisation treats `1e15` inconsistently with smaller
+   integral floats at the precision boundary.
+3. Extremely deep nesting can raise `RecursionError` instead of a typed error.
+4. A dead `_canonical_value` helper with divergent semantics remains in the
+   module (no caller).
+5. `exclude_skeletons` is ineffective for list-shaped collections (skeletons
+   are only stripped from dict-shaped values).
+
+Exploration and verdicts:
+
+6. Warning-severity violations are evaluated but not surfaced in the run
+   verdict (only `regression` severity can fail a run).
+7. An empty action catalog yields outcome `complete` (vacuous completeness);
+   callers should treat `max_depth_reached == 0` with no actions as inconclusive.
+8. The `error` verdict is unreachable through `run_scenario`'s return path
+   (errors surface as exceptions or `failed` outcomes).
+
+Contract semantics (documented mismatches with BEHAVIOUR_CONTRACTS.md):
+
+9. Single-element pattern lists are not implemented as list patterns.
+10. `value: null` literals are inexpressible (schema rejects null values).
+11. `numeric_delta` compares only baseline-matched paths; candidate-side
+    extras are ignored.
+12. `set_compare` collapses duplicates (true set semantics).
+13. A transient violation that clears by the final observation yields `pass`
+    with a recorded contract divergence.
+14. The explorer prunes dead-end prefixes; a violation reachable only through a
+    failing prefix is not discovered.
+15. Duplicate `waiver_id`s are accepted by the schema.
+16. A bare `"$"` path is accepted as an empty-name capture.

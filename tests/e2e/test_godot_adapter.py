@@ -18,6 +18,7 @@ Run with:  .venv/bin/python -m pytest tests/e2e/ -q
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -30,7 +31,7 @@ from continuitylab.core.models import ActionSpec, LaunchSpec, Scenario, VersionR
 from continuitylab.services import ProjectServices
 
 REPO = Path(__file__).resolve().parents[2]
-GODOT_BIN = os.environ.get("CONTINUITYLAB_GODOT_BIN", "<private-home>/AI/tools/godot-4.7.2/godot")
+GODOT_BIN = os.environ.get("CONTINUITYLAB_GODOT_BIN") or shutil.which("godot") or ""
 BUILD_DIR = REPO / "build"
 FIXTURES_SRC = REPO / "examples" / "demo-project" / "fixtures"
 MIDGAME_FIXTURE = FIXTURES_SRC / "outpost-v1.0-midgame.save"

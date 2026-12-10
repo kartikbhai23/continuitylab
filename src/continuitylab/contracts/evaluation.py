@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
 
-from ..core.canonical import canonicalize
+from ..core.canonical import canonicalize, strict_equal
 from ..core.errors import ContractError
 from ..core.paths import path_matches_pattern, resolve_path
 from .predicates import collect_bindings, match_pattern
@@ -36,6 +36,7 @@ class EvaluationContext:
     candidate_version_id: str
     fixture_tags: list[str] = field(default_factory=list)
     run_date: str = ""  # ISO date; empty = today
+    set_paths: tuple[str, ...] = ()  # declared set paths; canonicalised as unordered sets
 
 
 @dataclass
@@ -87,8 +88,8 @@ def evaluate_contract(
     candidate: Any,
     context: EvaluationContext,
 ) -> ContractEvaluation:
-    baseline_c = canonicalize(baseline)
-    candidate_c = canonicalize(candidate)
+    baseline_c = canonicalize(baseline, set_paths=context.set_paths)
+    candidate_c = canonicalize(candidate, set_paths=context.set_paths)
     evaluation = ContractEvaluation(contract_id=contract.contract_id)
     for rule in contract.rules:
         verdict = _evaluate_rule(rule, baseline_c, candidate_c, context)
@@ -194,9 +195,11 @@ def _eval_value_compare(
 def _compare_values(op: str, left: Any, right: Any) -> tuple[bool, str]:
     lc, rc = canonicalize(left), canonicalize(right)
     if op == "eq":
-        return (lc == rc, f"values differ: {lc!r} vs {rc!r}")
+        ok = strict_equal(lc, rc)
+        return (ok, f"values differ: {lc!r} vs {rc!r}")
     if op == "ne":
-        return (lc != rc, f"values unexpectedly equal: {lc!r}")
+        ok = not strict_equal(lc, rc)
+        return (ok, f"values unexpectedly equal: {lc!r}")
     # ordered comparisons require numbers
     if not isinstance(lc, (int, float)) or isinstance(lc, bool):
         return False, f"left value is not numeric: {lc!r}"
@@ -272,6 +275,13 @@ def _eval_numeric_delta(
 ) -> RuleVerdict:
     verdict = RuleVerdict(rule.rule_id, rule.kind, rule.severity, PASS)
     b_sk, c_sk = _skeleton(rule.baseline_path), _skeleton(rule.candidate_path)
+    if len(b_sk) != len(c_sk):
+        verdict.status = VIOLATED
+        verdict.details.append(
+            "baseline/candidate paths have different skeleton lengths "
+            f"({rule.baseline_path!r} vs {rule.candidate_path!r})"
+        )
+        return verdict
     wildcard_positions = [i for i, seg in enumerate(b_sk) if seg == "*"]
     if len(wildcard_positions) != len([i for i, seg in enumerate(c_sk) if seg == "*"]):
         verdict.status = VIOLATED
@@ -349,8 +359,17 @@ def _find_waiver(waivers: list[Waiver], rule_id: str, context: EvaluationContext
     for waiver in waivers:
         if waiver.rule_id != rule_id:
             continue
-        if waiver.expires and waiver.expires < today:
-            continue
+        if waiver.expires:
+            try:
+                expires_at = date.fromisoformat(waiver.expires)
+                run_at = date.fromisoformat(today)
+            except ValueError:
+                # Malformed expiry: refuse to apply the waiver rather than
+                # comparing raw strings (a bad date must not expire silently
+                # nor apply forever).
+                continue
+            if expires_at < run_at:
+                continue
         if waiver.scope:
             scope = waiver.scope
             pair_ok = True

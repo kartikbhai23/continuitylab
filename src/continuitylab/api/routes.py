@@ -11,14 +11,15 @@ import json
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, HTTPException, Query, WebSocket, WebSocketDisconnect
 from pydantic import Field
 
 from .. import __version__
 from ..config import Project
-from ..contracts.schema import load_contract_file
+from ..contracts.schema import load_contract_file, resolve_contract_ref
 from ..core.errors import (
     ContinuityLabError,
+    ContractError,
     FixtureError,
     SessionError,
     UnsafePathError,
@@ -305,6 +306,24 @@ def list_contracts() -> list[dict[str, Any]]:
     return out
 
 
+@router.get("/contracts/{contract_id}/file")
+def get_contract_file(contract_id: str) -> dict[str, Any]:
+    """Return the stored contract file for the dashboard editor.
+
+    Only validated project contract files are served; unknown ids 404.
+    """
+    services = _services()
+    for path in _list_contract_files(services):
+        try:
+            data = _read_json(path)
+            contract = load_contract_file(data)
+        except ContinuityLabError:
+            continue
+        if contract.contract_id == contract_id:
+            return data
+    raise HTTPException(status_code=404, detail=f"unknown contract: {contract_id}")
+
+
 @router.post("/contracts/validate")
 def validate_contract(body: ContractValidateRequest) -> dict[str, Any]:
     """Live validation for the contract editor. Returns parsed structure or errors."""
@@ -381,7 +400,7 @@ def validate_scenario(body: ScenarioValidateRequest) -> dict[str, Any]:
 
 
 @router.get("/runs")
-def list_runs(limit: int = 100) -> list[dict[str, Any]]:
+def list_runs(limit: int = Query(100, ge=1, le=1000)) -> list[dict[str, Any]]:
     runs = _services().db.list_runs(limit=limit)
     # Strip the heavy record for list views.
     return [
@@ -433,9 +452,10 @@ def start_run(body: RunRequest) -> dict[str, Any]:
             raise HTTPException(status_code=404, detail=f"unknown contracts: {sorted(missing)}")
     else:
         for ref in scenario.contracts:
-            cpath = Path(ref)
-            if not cpath.is_absolute():
-                cpath = services.project.contracts_dir / ref
+            try:
+                cpath = resolve_contract_ref(services.project.contracts_dir, ref)
+            except ContractError as exc:
+                raise _http_error(exc)
             if not cpath.is_file():
                 raise HTTPException(status_code=404, detail=f"contract not found: {ref}")
             try:
@@ -470,7 +490,7 @@ def start_run(body: RunRequest) -> dict[str, Any]:
 
 
 @router.get("/jobs")
-def list_jobs(limit: int = 50) -> list[dict[str, Any]]:
+def list_jobs(limit: int = Query(50, ge=1, le=500)) -> list[dict[str, Any]]:
     return [j.to_dict() for j in _jobs().list(limit=limit)]
 
 
@@ -550,9 +570,10 @@ def start_gate() -> dict[str, Any]:
                 scenario = Scenario.model_validate(_read_json(scenario_path))
                 contracts = []
                 for ref in scenario.contracts:
-                    cpath = Path(ref)
-                    if not cpath.is_absolute():
-                        cpath = services.project.contracts_dir / ref
+                    try:
+                        cpath = resolve_contract_ref(services.project.contracts_dir, ref)
+                    except ContractError as exc:
+                        raise _http_error(exc)
                     contracts.append(load_contract_file(_read_json(cpath)))
                 record = services.orchestrator.run_scenario(
                     scenario, contracts, run_id=services.new_run_id(),
@@ -611,9 +632,10 @@ def start_explore(body: ExploreRequest) -> dict[str, Any]:
     scenario = Scenario.model_validate(_read_json(scenario_path))
     contracts = []
     for ref in scenario.contracts:
-        cpath = Path(ref)
-        if not cpath.is_absolute():
-            cpath = services.project.contracts_dir / ref
+        try:
+            cpath = resolve_contract_ref(services.project.contracts_dir, ref)
+        except ContractError as exc:
+            raise _http_error(exc)
         if not cpath.is_file():
             raise HTTPException(status_code=404, detail=f"contract not found: {ref}")
         try:

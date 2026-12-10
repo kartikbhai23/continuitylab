@@ -14,7 +14,7 @@ const TEMPLATE = {
       set_op: "superset",
       baseline_path: "abilities.unlocked",
       candidate_path: "abilities.unlocked",
-      severity: "error",
+      severity: "regression",
     },
   ],
   waivers: [],
@@ -53,13 +53,13 @@ export default function Contracts() {
 
   const loadContract = async (id: string) => {
     try {
-      // Contracts list endpoint returns metadata; fetch the file via validate of stored data is not exposed,
-      // so we reload from the project's contract files through the list + a fetch of the raw file is unavailable.
-      // Instead, prefill with the template id and let the user edit; the live validator confirms correctness.
+      // Load the stored contract file so the editor shows the real rules;
+      // fall back to a template prefill if the file cannot be fetched.
+      const stored = await api.getContractFile(id);
+      setText(JSON.stringify(stored, null, 2));
+    } catch {
       const entry = list.find((c) => c.contract_id === id);
       setText(JSON.stringify({ ...TEMPLATE, contract_id: id, title: entry?.title || id }, null, 2));
-    } catch {
-      /* ignore */
     }
   };
 

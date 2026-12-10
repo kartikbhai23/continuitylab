@@ -1,4 +1,4 @@
-# .venv/
+.venv/
 .uv-cache/
 __pycache__/
 *.py[cod]
@@ -31,4 +31,8 @@ data/
 .DS_Store
 *.swp
 
-# uv lock is committed for reproducibility; keep it tracked.demo-project/
+# Reproducibility: uv.lock is committed and tracked — do not ignore it.
+# Generated demo project scaffolds are not committed (root-anchored so the
+# committed examples/demo-project sample stays tracked and shippable).
+/demo-project/
+.audit-scratch/

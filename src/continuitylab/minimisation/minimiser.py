@@ -123,12 +123,14 @@ class DdminMinimiser:
                 )
             except (SessionError, AdapterError):
                 return ERROR
+            # A reproduced contract regression is a reproducing sequence even
+            # if a later action fails symmetrically: the fault was exercised.
+            if record.verdict == "regression":
+                return FAIL
             # Dependency awareness: a symmetric action failure means a removal
             # broke a precondition — the candidate no longer exercises the fault.
             if any(s.baseline_error and s.candidate_error for s in record.steps):
                 return INVALID
-            if record.verdict == "regression":
-                return FAIL
             if record.verdict in ("pass", "waived"):
                 return PASS
             return ERROR  # inconclusive / error

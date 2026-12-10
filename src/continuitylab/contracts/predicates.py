@@ -24,7 +24,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from ..core.canonical import canonicalize
+from ..core.canonical import canonicalize, strict_equal
 
 
 @dataclass
@@ -43,9 +43,12 @@ def _capture_name(token: str) -> str:
 
 
 def _literal_equal(a: Any, b: Any) -> bool:
-    """Compare two literals after canonicalisation (order/precision safe)."""
+    """Compare two literals after canonicalisation (order/precision safe).
+
+    Type-aware: bool literals never match ints (``true`` != ``1``).
+    """
     try:
-        return canonicalize(a) == canonicalize(b)
+        return strict_equal(canonicalize(a), canonicalize(b))
     except (TypeError, ValueError):
         return a == b
 

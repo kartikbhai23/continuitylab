@@ -110,7 +110,15 @@ def test_oversized_message_closes_connection(tmp_path):
     try:
         with pytest.raises(AdapterCrashedError):
             adapter.request("health")
-        assert any(e["event"] == "protocol_error" for e in adapter.events)
+        protocol_errors = [
+            e for e in adapter.events if e["event"] == "protocol_error"
+        ]
+        assert protocol_errors, "no protocol_error recorded"
+        # Pin the size-cap path specifically: without the MAX_MESSAGE_BYTES
+        # check the oversized line would surface as a JSON parse error
+        # instead (RELEASE_AUDIT F-10b regression guard).
+        messages = [e["data"].get("message", "") for e in protocol_errors]
+        assert any("oversized" in m for m in messages), messages
     finally:
         adapter.kill()
 

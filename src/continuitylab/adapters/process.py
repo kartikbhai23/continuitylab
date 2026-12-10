@@ -6,12 +6,14 @@ log file, kill + cleanup on failure, and a clean ``terminate`` handshake.
 """
 from __future__ import annotations
 
+import atexit
 import json
 import os
 import queue
 import subprocess
 import threading
 import time
+import weakref
 from pathlib import Path
 from typing import Any, Callable
 
@@ -34,6 +36,22 @@ from .protocol import (
 _request_counter = 0
 _counter_lock = threading.Lock()
 
+#: Live adapters, for last-resort cleanup at interpreter exit so a crashed or
+#: abruptly terminated server does not orphan Godot/adapter subprocesses.
+#: WeakSet: closed adapters drop out automatically.
+_LIVE_ADAPTERS: "weakref.WeakSet[ProcessAdapter]" = weakref.WeakSet()
+
+
+def _kill_live_adapters() -> None:
+    for adapter in list(_LIVE_ADAPTERS):
+        try:
+            adapter.kill()
+        except Exception:  # noqa: BLE001 - best-effort cleanup at exit
+            pass
+
+
+atexit.register(_kill_live_adapters)
+
 
 def _next_request_id() -> str:
     global _request_counter
@@ -54,6 +72,7 @@ class ProcessAdapter:
         startup_timeout: float = 60.0,
         request_timeout: float = 30.0,
         shutdown_timeout: float = 10.0,
+        stdin_write_timeout: float = 10.0,
         log_path: Path | None = None,
         on_event: Callable[[dict[str, Any]], None] | None = None,
         name: str = "adapter",
@@ -64,9 +83,11 @@ class ProcessAdapter:
         self.startup_timeout = startup_timeout
         self.request_timeout = request_timeout
         self.shutdown_timeout = shutdown_timeout
+        self.stdin_write_timeout = stdin_write_timeout
         self.log_path = Path(log_path) if log_path else self.workdir / f"{name}.stderr.log"
         self.on_event = on_event
         self.name = name
+        _LIVE_ADAPTERS.add(self)
 
         self._proc: subprocess.Popen | None = None
         self._reader_thread: threading.Thread | None = None
@@ -197,13 +218,38 @@ class ProcessAdapter:
         with self._responses_lock:
             self._responses[request_id] = q
         line = json.dumps(message, separators=(",", ":"), ensure_ascii=True) + "\n"
-        try:
-            self._proc.stdin.write(line)
-            self._proc.stdin.flush()
-        except (OSError, ValueError) as exc:
+        # Bounded stdin write: an adapter that stops reading its stdin fills
+        # the OS pipe buffer and a plain write() would block the calling job
+        # thread forever. Write on a worker thread with a deadline; on expiry
+        # terminate the unresponsive adapter so the job thread is released.
+        write_errors: list[BaseException] = []
+
+        def _write_stdin() -> None:
+            try:
+                self._proc.stdin.write(line)
+                self._proc.stdin.flush()
+            except BaseException as exc:  # re-raised on the calling thread
+                write_errors.append(exc)
+
+        writer = threading.Thread(
+            target=_write_stdin, name=f"cl-stdin-{self.name}", daemon=True
+        )
+        writer.start()
+        writer.join(timeout=self.stdin_write_timeout)
+        if writer.is_alive():
             with self._responses_lock:
                 self._responses.pop(request_id, None)
-            raise AdapterError(f"failed to write to adapter stdin: {exc}") from exc
+            self.kill()
+            raise AdapterTimeoutError(
+                f"adapter {self.name!r} stopped reading stdin; "
+                f"write timed out after {self.stdin_write_timeout}s"
+            )
+        if write_errors:
+            with self._responses_lock:
+                self._responses.pop(request_id, None)
+            raise AdapterError(
+                f"failed to write to adapter stdin: {write_errors[0]}"
+            ) from write_errors[0]
 
         deadline = time.monotonic() + timeout
         while True:

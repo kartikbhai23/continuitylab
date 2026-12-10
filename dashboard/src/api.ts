@@ -240,6 +240,8 @@ export const api = {
     request<Fixture>("/api/fixtures/import", { method: "POST", body: JSON.stringify(body) }),
 
   contracts: () => request<ContractListEntry[]>("/api/contracts"),
+  getContractFile: (id: string) =>
+    request<Record<string, unknown>>(`/api/contracts/${encodeURIComponent(id)}/file`),
   validateContract: (data: unknown) =>
     request<{ valid: boolean; error?: string; contract?: Contract }>(
       "/api/contracts/validate",

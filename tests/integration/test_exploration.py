@@ -12,7 +12,13 @@ import pytest
 from continuitylab.adapters.base import MockAdapter
 from continuitylab.config import Project
 from continuitylab.contracts.schema import load_contract_file
-from continuitylab.core.models import ExplorationLimits, LaunchSpec, Scenario, VersionRef
+from continuitylab.core.models import (
+    ActionDef,
+    ExplorationLimits,
+    LaunchSpec,
+    Scenario,
+    VersionRef,
+)
 from continuitylab.exploration import BoundedExplorer
 from continuitylab.services import ProjectServices
 
@@ -212,3 +218,58 @@ def test_unknown_fixture_fails(tmp_path):
     result = BoundedExplorer(services.orchestrator).explore(scenario, contracts, run_id="exp-bad")
     assert result.outcome == "failed"
     assert result.error
+
+class ConvergingAdapter:
+    """Adapter wrapper exposing two actions that converge to identical states.
+
+    ``alpha`` and ``beta`` both map to the same inner effect (collect one
+    scrap), so every action sequence of a given length reaches the same state
+    pair. This pins the explorer's state-pair deduplication: each
+    (baseline, candidate) state pair must be evaluated exactly once
+    (RELEASE_AUDIT F-10a regression guard).
+    """
+
+    def __init__(self, inner):
+        self._inner = inner
+
+    def __getattr__(self, name):
+        return getattr(self._inner, name)
+
+    def hello(self):
+        result = self._inner.hello()
+        profile = result.profile.model_copy(update={
+            "actions": [ActionDef(action_id="alpha"), ActionDef(action_id="beta")],
+        })
+        return result.model_copy(update={"profile": profile})
+
+    def request(self, method, params=None, timeout=None):
+        if (
+            method == "execute_action"
+            and isinstance(params, dict)
+            and params.get("action_id") in ("alpha", "beta")
+        ):
+            params = {**params, "action_id": "collect_scrap", "params": {"amount": 1}}
+        return self._inner.request(method, params, timeout=timeout)
+
+
+def test_state_pair_dedup_evaluates_each_pair_once(tmp_path):
+    services = make_services(
+        tmp_path, candidate_regressions=False, adapter_wrapper=ConvergingAdapter
+    )
+    events: list[tuple[str, dict]] = []
+    explorer = BoundedExplorer(
+        services.orchestrator,
+        on_event=lambda event, data: events.append((event, data)),
+    )
+    scenario = make_scenario(exploration={
+        "max_depth": 3, "max_states": 50, "max_actions_per_state": 6,
+        "timeout_seconds": 60, "seed": 7,
+    })
+    result = explorer.explore(scenario, [], run_id="exp-dedup")
+    discovered = [d for e, d in events if e == "state_discovered"]
+    # Depths 0..3 with two converging actions: unique states are the four
+    # collect counts (0..3). Without pair dedup all 15 sequences would be
+    # re-evaluated (1+2+4+8), so states_explored would exceed 4.
+    assert result.states_explored == 4, f"dedup failed: {result.states_explored} states"
+    assert len(discovered) == 4
+    assert result.outcome == "complete"

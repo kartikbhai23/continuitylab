@@ -237,7 +237,7 @@ class RunOrchestrator:
                     and not contract_fired_at
                     and not (step.baseline_error or step.candidate_error)
                 ):
-                    fired = self._first_fired_rule(contracts, step, fixture, scenario)
+                    fired = self._first_fired_rule(contracts, step, fixture, scenario, set_paths)
                     if fired:
                         contract_fired_at[i] = fired
                 _emit(on_event, "step_done", {"index": i, "action_id": action.action_id})
@@ -267,16 +267,37 @@ class RunOrchestrator:
                 baseline_version_id=scenario.baseline_version_id,
                 candidate_version_id=scenario.candidate_version_id,
                 fixture_tags=list(fixture.get("tags", [])),
+                set_paths=set_paths,
             )
             evaluations: list[ContractEvaluation] = []
+            # Contract evaluation observations: prefer the final step's
+            # observations when the last step completed cleanly on both sides;
+            # otherwise fall back to the last clean step's observations; when no
+            # clean step exists (or the scenario is empty), evaluate against the
+            # root observations. Contracts are never silently skipped: a run
+            # must not report `pass` without evaluating them.
             last_step = record.steps[-1] if record.steps else None
             last_step_clean = last_step is not None and not (
                 last_step.baseline_error or last_step.candidate_error
             )
             if last_step_clean:
-                for contract in contracts:
-                    evaluation = evaluate_pair(contract, baseline_final, candidate_final, context)
-                    evaluations.append(evaluation)
+                eval_baseline, eval_candidate = baseline_final, candidate_final
+            else:
+                clean_steps = [
+                    s
+                    for s in record.steps
+                    if not (s.baseline_error or s.candidate_error)
+                ]
+                if clean_steps:
+                    last_clean = clean_steps[-1]
+                    eval_baseline = last_clean.baseline_observation
+                    eval_candidate = last_clean.candidate_observation
+                else:
+                    eval_baseline = baseline_session.observe()
+                    eval_candidate = candidate_session.observe()
+            for contract in contracts:
+                evaluation = evaluate_pair(contract, eval_baseline, eval_candidate, context)
+                evaluations.append(evaluation)
             record.contract_results = [
                 {
                     "contract_id": e.contract_id,
@@ -520,11 +541,13 @@ class RunOrchestrator:
         step: StepRecord,
         fixture: dict[str, Any],
         scenario: Scenario,
+        set_paths: tuple[str, ...] = (),
     ) -> str | None:
         context = EvaluationContext(
             baseline_version_id=scenario.baseline_version_id,
             candidate_version_id=scenario.candidate_version_id,
             fixture_tags=list(fixture.get("tags", [])),
+            set_paths=set_paths,
         )
         for contract in contracts:
             evaluation = evaluate_pair(contract, step.baseline_observation, step.candidate_observation, context)

@@ -37,6 +37,17 @@ def _canonical_number(value: float) -> float | int:
     return rounded
 
 
+def strict_equal(a: Any, b: Any) -> bool:
+    """Type-aware equality: ``True`` is not ``1`` and ``False`` is not ``0``.
+
+    Python's ``==`` equates bool with int; contract comparison must not, or a
+    rule expecting ``true`` would pass on ``1`` (masking a regression).
+    """
+    if isinstance(a, bool) != isinstance(b, bool):
+        return False
+    return a == b
+
+
 def _canonical_value(value: Any, *, sort_sets: bool = False) -> Any:
     if value is None or isinstance(value, (bool, int, str)):
         return value

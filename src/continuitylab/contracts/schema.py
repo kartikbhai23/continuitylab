@@ -6,9 +6,11 @@ rule is one of four closed kinds evaluated by the first-party evaluator in
 """
 from __future__ import annotations
 
+from datetime import date
+from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import Field, model_validator
+from pydantic import Field, field_validator, model_validator
 
 from ..core.errors import ContractError
 from ..core.models import StrictModel
@@ -147,6 +149,16 @@ class Waiver(StrictModel):
     expires: str | None = Field(default=None, description="ISO date; null = never")
     scope: WaiverScope | None = None
 
+    @field_validator("date", "expires")
+    @classmethod
+    def _iso_dates(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        # Reject malformed dates at the schema boundary so waiver expiry can
+        # never silently misbehave in the evaluator.
+        date.fromisoformat(value)
+        return value
+
 
 class ContractFile(StrictModel):
     schema_: Literal[SCHEMA_CONTRACT] = Field(alias="schema")
@@ -179,3 +191,31 @@ def load_contract_file(data: Any) -> ContractFile:
         return ContractFile.model_validate(data)
     except Exception as exc:  # pydantic ValidationError and our ContractError
         raise ContractError(f"invalid contract file: {exc}") from exc
+
+
+def resolve_contract_ref(contracts_dir: Path, ref: str) -> Path:
+    """Resolve a scenario contract reference inside the project contracts dir.
+
+    Scenario files are untrusted input: absolute paths, parent traversal and
+    null bytes are rejected so contract references cannot escape project
+    containment (SECURITY.md §2.1). Symlink escapes are rejected by resolving
+    both sides before comparison.
+    """
+    if "\x00" in ref:
+        raise ContractError(f"contract reference contains a null byte: {ref!r}")
+    rel = Path(ref)
+    if rel.is_absolute():
+        raise ContractError(
+            f"contract reference must be relative to the contracts directory: {ref!r}"
+        )
+    if any(part == ".." for part in rel.parts):
+        raise ContractError(
+            f"contract reference must not traverse parent directories: {ref!r}"
+        )
+    base = contracts_dir.resolve()
+    target = (contracts_dir / rel).resolve()
+    if target != base and base not in target.parents:
+        raise ContractError(
+            f"contract reference escapes the contracts directory: {ref!r}"
+        )
+    return contracts_dir / rel

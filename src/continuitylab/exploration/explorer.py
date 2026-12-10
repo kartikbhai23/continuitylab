@@ -248,6 +248,7 @@ class BoundedExplorer:
             baseline_version_id=scenario.baseline_version_id,
             candidate_version_id=scenario.candidate_version_id,
             fixture_tags=list(pair.fixture.get("tags", [])),
+            set_paths=pair.set_paths,
         )
 
         visited: set[tuple[str, str]] = set()
@@ -360,7 +361,16 @@ class BoundedExplorer:
             b_ok = bool(b_result.get("ok"))
             c_ok = bool(c_result.get("ok"))
             if not b_ok and not c_ok:
-                return (_REPLAY_DEAD_END,)
+                # Identical failure on both sides: consistent dead end.
+                # Divergent failure modes are a divergence, not a dead end.
+                if b_result.get("error") == c_result.get("error"):
+                    return (_REPLAY_DEAD_END,)
+                return (
+                    _REPLAY_DIVERGENCE,
+                    action.action_id,
+                    b_result.get("error"),
+                    c_result.get("error"),
+                )
             if b_ok != c_ok:
                 return (
                     _REPLAY_DIVERGENCE,

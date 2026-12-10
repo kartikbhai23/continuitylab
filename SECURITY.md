@@ -74,7 +74,18 @@ Launching a game binary executes arbitrary code. ContinuityLab's position:
    rebind beyond loopback must be an explicit user decision.
 5. Hash verification detects tampering but the museum is not cryptographically
    signed; a determined attacker with write access to the data directory could
-   forge metadata alongside files.
+   forge metadata alongside files. The same applies to database rows: a forged
+   fixture `file_path` carrying a matching sha256 would turn fixture reads into
+   an arbitrary-file read oracle for a data-directory writer (RELEASE_AUDIT
+   F-30). The data directory is trusted local state.
+6. `POST /api/fixtures/import` accepts arbitrary local file paths by design:
+   importing the user's own saves from anywhere on disk is the feature. On the
+   loopback API this is a trusted-user operation; the import-time sha256 can
+   act as a hash oracle only for files the local user can already read, and no
+   file content is returned through the API (RELEASE_AUDIT F-25).
+7. API error details (422 bodies) and `/api/diagnostics` echo absolute local
+   paths. Acceptable on loopback; undesirable if the API is rebound to a
+   non-loopback interface (RELEASE_AUDIT F-31).
 
 ## 5. Reporting vulnerabilities
 
